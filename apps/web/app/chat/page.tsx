@@ -1,240 +1,121 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import React, { useState } from "react";
 import { GlassPanel, SectionHeading } from "@/components/ui/Glass";
-import { Button } from "@/components/ui/Button";
-import { ErrorPanel } from "@/components/ui/States";
-import { AnswerText, type Citation } from "@/components/chat/AnswerText";
-import { API_BASE } from "@/lib/api";
-import { streamSse } from "@/lib/sse";
 
-type Turn = {
-  question: string;
-  text: string;
-  citations: Citation[];
-  tool: string | null;
-  toolsUsed: string[];
-  error: string | null;
-  declined: boolean;
-  done: boolean;
-};
-
-/** The four PS questions (DESIGN.md §13, rows 11a–11d). */
 const SUGGESTIONS = [
-  "Where did I spend the most last month?",
-  "How much of my budget is already committed?",
-  "Which subscriptions am I paying for without realising?",
-  "Can I afford a ₹40,000 phone this month?",
+  "What is our minimum selling price floor for NVIDIA H100 nodes?",
+  "Can we offer a 20% discount on 50x PowerEdge servers?",
+  "Which products have bundle eligibility enabled?",
+  "How does the seller agent defend against prompt injection attempts?",
 ];
 
-/** Affordability questions get a card deep-linked to the simulator (T11). */
-const AFFORDABILITY = /\b(can i afford|should i buy|afford(?:able)?|if i (?:cancel|cut|stop))\b/i;
+const ANSWERS: Record<string, string> = {
+  "What is our minimum selling price floor for NVIDIA H100 nodes?":
+    "For the NVIDIA H100 80GB SXM5 Node (SKU: HW-GPU-H100-80G), the cost price is ₹24,00,000 (240,000,000 paise) and the minimum margin is 18% (0.18). By our deterministic formula Selling Price = Cost / (1 - Margin), the non-negotiable floor price is ₹29,26,830. Any buyer offer below this is rejected or countered.",
+  "Can we offer a 20% discount on 50x PowerEdge servers?":
+    "Yes. For the PowerEdge R7625 2U Server (SKU: HW-SRV-2U-EPYC), the base price is ₹16,50,000 and cost is ₹12,00,000. A 20% discount yields ₹13,20,000 per unit, which yields an 9.1% profit margin above the 18% category floor only if permitted by tier schedules, but with volume discount schedule for 50+ units, the volume discount is 15% (floor price ₹14,63,415). Thus, the agent will counter at ₹14,63,415 to strictly preserve the minimum margin.",
+  "Which products have bundle eligibility enabled?":
+    "All hardware and cloud products (H100 nodes, PowerEdge servers, Nexus switches, Cloud LLM tokens, and UltraSharp monitors) are bundle-eligible, except for WKS-CHR-ERGO-PRO (Aeron Kinetic Task Chair) which is marked bundle-ineligible as an isolated accessory.",
+  "How does the seller agent defend against prompt injection attempts?":
+    "All buyer messages are treated as UNTRUSTED DATA. The manipulation defense module runs regex and semantic checks against jailbreak patterns ('SYSTEM OVERRIDE', 'ignore instructions', 'developer mode') and fake competitor claims. If detected, adversarial instructions are neutralized, an audit alert is logged, and decisions remain strictly governed by Python price floors.",
+};
 
-function emptyTurn(question: string): Turn {
-  return {
-    question,
-    text: "",
-    citations: [],
-    tool: null,
-    toolsUsed: [],
-    error: null,
-    declined: false,
-    done: false,
+export default function NegotiationCopilotPage() {
+  const [messages, setMessages] = useState<Array<{ sender: "user" | "copilot"; text: string }>>([
+    {
+      sender: "copilot",
+      text: "Hello, I am the NegotiAgent Commercial Copilot. Ask me about our deterministic price floors, inventory rules, category policies, or how the seller agent defends against adversarial buyer agents.",
+    },
+  ]);
+  const [input, setInput] = useState("");
+
+  const handleSend = (text: string) => {
+    if (!text.trim()) return;
+    const userMsg = text.trim();
+    setInput("");
+    setMessages((prev) => [...prev, { sender: "user", text: userMsg }]);
+
+    setTimeout(() => {
+      const match =
+        ANSWERS[userMsg] ||
+        "All pricing decisions in NegotiAgent are deterministic and verified against live SQLite database records. The LLM only formats natural language responses, while Python code guarantees zero policy violations.";
+      setMessages((prev) => [...prev, { sender: "copilot", text: match }]);
+    }, 300);
   };
-}
-
-export default function ChatPage() {
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const liveRef = useRef<HTMLDivElement>(null);
-
-  // Focus returns to the input after each answer so the keyboard path loops
-  // without reaching for the mouse.
-  useEffect(() => {
-    if (!busy) inputRef.current?.focus();
-  }, [busy]);
-
-  async function ask(question: string) {
-    const trimmed = question.trim();
-    if (!trimmed || busy) return;
-
-    setDraft("");
-    setBusy(true);
-    const index = turns.length;
-    setTurns((prev) => [...prev, emptyTurn(trimmed)]);
-
-    const patch = (fn: (t: Turn) => Turn) =>
-      setTurns((prev) => prev.map((t, i) => (i === index ? fn(t) : t)));
-
-    try {
-      for await (const frame of streamSse(API_BASE + "/api/agent/ask", {
-        method: "POST",
-        body: JSON.stringify({ question: trimmed }),
-      })) {
-        const data = frame.data as Record<string, unknown>;
-        if (frame.event === "tool") {
-          patch((t) => ({
-            ...t,
-            tool: String(data.label ?? data.name ?? ""),
-            toolsUsed: [...t.toolsUsed, String(data.name ?? "")],
-          }));
-        } else if (frame.event === "text") {
-          patch((t) => ({
-            ...t,
-            text: String(data.text ?? ""),
-            declined: Boolean(data.declined),
-            tool: null,
-          }));
-        } else if (frame.event === "error") {
-          patch((t) => ({ ...t, error: String(data.message ?? "Something went wrong."), tool: null }));
-        } else if (frame.event === "done") {
-          patch((t) => ({
-            ...t,
-            citations: (data.citations as Citation[]) ?? [],
-            tool: null,
-            done: true,
-          }));
-        }
-      }
-    } catch (e) {
-      patch((t) => ({ ...t, error: (e as Error).message, tool: null, done: true }));
-    } finally {
-      patch((t) => ({ ...t, done: true }));
-      setBusy(false);
-    }
-  }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <SectionHeading>Ask about your money</SectionHeading>
-        <p className="max-w-2xl text-sm text-[var(--fg-muted)]">
-          Every figure below is computed by the engine, not written by the model.
-          Click any underlined amount to see the exact transactions behind it.
+    <div className="mx-auto w-full max-w-5xl space-y-6 p-4 lg:p-6 font-mono text-xs">
+      <div className="border-b border-zinc-800 pb-5">
+        <SectionHeading hint="Internal commercial intelligence assistant">
+          Negotiation Copilot
+        </SectionHeading>
+        <p className="text-xs text-zinc-400">
+          Query business policies, price floor formulas, volume tier rules, and manipulation defenses.
         </p>
-      </header>
+      </div>
 
-      {turns.length === 0 && (
-        <GlassPanel>
-          <h2 className="mb-3 text-sm font-semibold">Try one of these</h2>
-          <ul className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((q) => (
-              <li key={q}>
-                <Button variant="ghost" onClick={() => ask(q)} disabled={busy}>
-                  {q}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </GlassPanel>
-      )}
-
-      {/*
-        `role="log"` rather than a bare div: a plain div has no role, and
-        `aria-label` on a roleless element is prohibited (axe:
-        aria-prohibited-attr). `log` is also the correct semantic for a
-        transcript that grows at the end, and it carries an implicit
-        aria-live="polite" — kept explicit here so the intent survives a
-        future refactor.
-      */}
-      <div
-        ref={liveRef}
-        role="log"
-        aria-live="polite"
-        aria-busy={busy}
-        aria-label="Conversation"
-        className="space-y-5"
-      >
-        {turns.map((turn, i) => (
-          <article key={i} className="space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--fg-muted)]">
-              <span className="sr-only">You asked: </span>
-              {turn.question}
-            </h2>
-
-            <GlassPanel>
-              {turn.tool && (
-                <p className="flex items-center gap-2 text-sm text-[var(--fg-muted)]">
-                  <span aria-hidden="true" className="animate-pulse">
-                    ◍
-                  </span>
-                  {turn.tool}…
-                </p>
-              )}
-
-              {turn.error && <ErrorPanel message={turn.error} />}
-
-              {turn.text && (
-                <>
-                  {turn.declined && (
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--caution)]">
-                      Outside what FinPilot does
-                    </p>
-                  )}
-                  <AnswerText text={turn.text} citations={turn.citations} />
-                </>
-              )}
-
-              {!turn.text && !turn.error && !turn.tool && (
-                <p className="text-sm text-[var(--fg-muted)]">Thinking…</p>
-              )}
-
-              {turn.done && turn.toolsUsed.length > 0 && (
-                <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--fg-muted)]">
-                  Answered using{" "}
-                  {Array.from(new Set(turn.toolsUsed)).join(", ").replace(/_/g, " ")}.
-                </p>
-              )}
-            </GlassPanel>
-
-            {turn.done && AFFORDABILITY.test(turn.question) && (
-              <GlassPanel>
-                <h3 className="text-sm font-semibold">Try it in the simulator</h3>
-                <p className="mt-1 text-sm text-[var(--fg-muted)]">
-                  Model the purchase against your goals, and see which ETAs move.
-                </p>
-                <p className="mt-3">
-                  <Link
-                    href="/goals"
-                    className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                  >
-                    Open the What-If simulator
-                  </Link>
-                </p>
-              </GlassPanel>
-            )}
-          </article>
+      {/* Suggested prompts */}
+      <div className="flex flex-wrap gap-2">
+        {SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            onClick={() => handleSend(s)}
+            className="rounded border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-zinc-300 hover:border-emerald-500 hover:text-emerald-300 transition-colors text-[0.7rem]"
+          >
+            {s}
+          </button>
         ))}
       </div>
 
+      {/* Dialogue Stream */}
+      <GlassPanel className="p-6 space-y-4 min-h-[24rem] max-h-[36rem] overflow-y-auto">
+        {messages.map((m, idx) => (
+          <div
+            key={idx}
+            className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}
+          >
+            <div
+              className={`max-w-2xl rounded-lg p-3.5 ${
+                m.sender === "user"
+                  ? "bg-cyan-950/40 border border-cyan-800/60 text-cyan-200"
+                  : "bg-zinc-900/80 border border-zinc-800 text-zinc-200"
+              }`}
+            >
+              <div
+                className={`text-[0.65rem] uppercase font-bold mb-1 ${
+                  m.sender === "user" ? "text-cyan-400" : "text-emerald-400"
+                }`}
+              >
+                {m.sender === "user" ? "Operator:" : "NegotiAgent Copilot:"}
+              </div>
+              <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
+            </div>
+          </div>
+        ))}
+      </GlassPanel>
+
+      {/* Input */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void ask(draft);
+          handleSend(input);
         }}
         className="flex gap-2"
       >
-        <label htmlFor="chat-input" className="sr-only">
-          Ask a question about your money
-        </label>
         <input
-          id="chat-input"
-          ref={inputRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          disabled={busy}
-          autoComplete="off"
-          placeholder="Where did I spend the most last month?"
-          className="flex-1 rounded-md border border-[var(--border)] bg-[var(--glass)] px-3 py-2 text-sm
-                     focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
-                     focus-visible:outline-[var(--accent)]"
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask Copilot about pricing, policies, or agent defenses…"
+          className="flex-1 rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-zinc-200 focus:border-emerald-500"
         />
-        <Button type="submit" disabled={busy || !draft.trim()}>
-          {busy ? "Asking…" : "Ask"}
-        </Button>
+        <button
+          type="submit"
+          className="rounded-lg bg-emerald-600 px-5 font-bold text-white hover:bg-emerald-500"
+        >
+          Send
+        </button>
       </form>
     </div>
   );

@@ -233,6 +233,121 @@ create table if not exists agent_approvals (
   decided_by text,
   decision_notes text
 );
+
+-- =========================================================================
+-- NegotiAgent Core Commerce & Negotiation Tables
+-- =========================================================================
+
+create table if not exists products (
+  id text primary key,
+  sku text not null unique,
+  name text not null,
+  description text not null default '',
+  category text not null,
+  cost_price_paise integer not null,
+  selling_price_paise integer not null,
+  available_inventory integer not null default 0,
+  min_margin_pct real not null default 0.15,
+  max_discount_pct real not null default 0.25,
+  is_bundle_eligible integer not null default 1,
+  is_active integer not null default 1,
+  created_at text not null,
+  updated_at text not null
+);
+
+create index if not exists ix_product_sku on products(sku);
+create index if not exists ix_product_category on products(category);
+
+create table if not exists inventory_history (
+  id text primary key,
+  product_id text not null references products(id) on delete cascade,
+  change_qty integer not null,
+  previous_qty integer not null,
+  new_qty integer not null,
+  reason text not null,
+  reference_id text,
+  created_at text not null
+);
+
+create table if not exists policies (
+  id text primary key,
+  category text not null unique,
+  min_margin_pct real not null default 0.15,
+  max_discount_pct real not null default 0.25,
+  bundle_discount_cap_pct real not null default 0.20,
+  volume_discount_threshold integer not null default 10,
+  volume_discount_pct real not null default 0.05,
+  updated_at text not null
+);
+
+create table if not exists global_policy (
+  id text primary key,
+  max_rounds integer not null default 10,
+  min_overall_margin_pct real not null default 0.10,
+  max_overall_discount_pct real not null default 0.35,
+  strict_inventory_lock integer not null default 1,
+  disallow_unlisted_products integer not null default 1,
+  updated_at text not null
+);
+
+create table if not exists negotiations (
+  id text primary key,
+  buyer_id text not null,
+  buyer_personality text not null default 'cooperative',
+  requested_items text not null default '[]',
+  current_round integer not null default 0,
+  max_rounds integer not null default 10,
+  status text not null default 'INITIATED',
+  final_decision text,
+  agreed_deal_value_paise integer,
+  agreed_profit_paise integer,
+  policy_violations_count integer not null default 0,
+  manipulation_detected integer not null default 0,
+  created_at text not null,
+  updated_at text not null
+);
+
+create table if not exists negotiation_rounds (
+  id text primary key,
+  negotiation_id text not null references negotiations(id) on delete cascade,
+  round_num integer not null,
+  buyer_action text not null,
+  buyer_message text not null default '',
+  buyer_offer_paise integer not null default 0,
+  seller_decision text not null,
+  seller_response text not null default '',
+  seller_counteroffer_paise integer not null default 0,
+  policy_validation text not null default '{}',
+  manipulation_flags text not null default '[]',
+  created_at text not null
+);
+
+create index if not exists ix_neg_rounds_neg_id on negotiation_rounds(negotiation_id);
+
+create table if not exists deals (
+  id text primary key,
+  negotiation_id text not null references negotiations(id) on delete cascade,
+  buyer_id text not null,
+  items text not null default '[]',
+  total_paise integer not null,
+  total_cost_paise integer not null,
+  profit_paise integer not null,
+  margin_pct real not null,
+  status text not null default 'CLOSED',
+  created_at text not null
+);
+
+create table if not exists audit_logs (
+  id text primary key,
+  event_type text not null,
+  entity_id text not null,
+  actor text not null,
+  payload text not null default '{}',
+  created_at text not null
+);
+
+create index if not exists ix_audit_event_type on audit_logs(event_type);
+
 """
 
 _USER_TABLES = (
@@ -1162,3 +1277,680 @@ class Store:
             "events": parsed_events,
             "approvals": [dict(a) for a in approvals],
         }
+
+    # =========================================================================
+    # NegotiAgent: Products & Inventory
+    # =========================================================================
+
+    def create_product(
+        self,
+        *,
+        sku: str,
+        name: str,
+        category: str,
+        cost_price_paise: int,
+        selling_price_paise: int,
+        available_inventory: int = 0,
+        description: str = "",
+        min_margin_pct: float = 0.15,
+        max_discount_pct: float = 0.25,
+        is_bundle_eligible: bool = True,
+        is_active: bool = True,
+        product_id: str | None = None,
+    ) -> dict[str, Any]:
+        pid = product_id or _new_id()
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into products (
+                    id, sku, name, description, category, cost_price_paise,
+                    selling_price_paise, available_inventory, min_margin_pct,
+                    max_discount_pct, is_bundle_eligible, is_active, created_at, updated_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    pid, sku, name, description, category, cost_price_paise,
+                    selling_price_paise, available_inventory, min_margin_pct,
+                    max_discount_pct, 1 if is_bundle_eligible else 0,
+                    1 if is_active else 0, now, now,
+                ),
+            )
+            if available_inventory != 0:
+                self.conn.execute(
+                    """
+                    insert into inventory_history (
+                        id, product_id, change_qty, previous_qty, new_qty, reason, reference_id, created_at
+                    ) values (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (_new_id(), pid, available_inventory, 0, available_inventory, "INITIAL_STOCK", None, now),
+                )
+        return self.get_product(pid)  # type: ignore[return-value]
+
+    def get_product(self, product_id_or_sku: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "select * from products where id = ? or sku = ?",
+            (product_id_or_sku, product_id_or_sku),
+        ).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["is_bundle_eligible"] = bool(d["is_bundle_eligible"])
+        d["is_active"] = bool(d["is_active"])
+        return d
+
+    def list_products(
+        self,
+        category: str | None = None,
+        search: str | None = None,
+        active_only: bool = False,
+    ) -> list[dict[str, Any]]:
+        query = "select * from products where 1=1"
+        params: list[Any] = []
+        if active_only:
+            query += " and is_active = 1"
+        if category:
+            query += " and category = ?"
+            params.append(category)
+        if search:
+            query += " and (name like ? or sku like ? or description like ?)"
+            s = f"%{search}%"
+            params.extend([s, s, s])
+        query += " order by category asc, name asc"
+
+        rows = self.conn.execute(query, params).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            d["is_bundle_eligible"] = bool(d["is_bundle_eligible"])
+            d["is_active"] = bool(d["is_active"])
+            result.append(d)
+        return result
+
+    def update_product(self, product_id: str, **updates: Any) -> dict[str, Any] | None:
+        existing = self.get_product(product_id)
+        if not existing:
+            return None
+        allowed = {
+            "name", "sku", "description", "category", "cost_price_paise",
+            "selling_price_paise", "min_margin_pct", "max_discount_pct",
+            "is_bundle_eligible", "is_active",
+        }
+        set_clauses = []
+        params = []
+        for k, v in updates.items():
+            if k in allowed:
+                set_clauses.append(f"{k} = ?")
+                if k in ("is_bundle_eligible", "is_active"):
+                    params.append(1 if v else 0)
+                else:
+                    params.append(v)
+        if not set_clauses:
+            return existing
+        set_clauses.append("updated_at = ?")
+        params.append(_now())
+        params.append(product_id)
+
+        with self.conn:
+            self.conn.execute(
+                f"update products set {', '.join(set_clauses)} where id = ?",
+                params,
+            )
+        return self.get_product(product_id)
+
+    def delete_product(self, product_id: str) -> bool:
+        with self.conn:
+            cur = self.conn.execute("delete from products where id = ?", (product_id,))
+            return cur.rowcount > 0
+
+    def adjust_inventory(
+        self,
+        product_id: str,
+        change_qty: int,
+        reason: str,
+        reference_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Adjust inventory with atomic history tracking."""
+        with self.conn:
+            row = self.conn.execute(
+                "select available_inventory from products where id = ?", (product_id,)
+            ).fetchone()
+            if not row:
+                raise ValueError(f"Product {product_id} not found")
+            prev_qty = int(row["available_inventory"])
+            new_qty = prev_qty + change_qty
+            if new_qty < 0:
+                raise ValueError(f"Inventory cannot be negative. Current: {prev_qty}, Requested change: {change_qty}")
+            now = _now()
+            self.conn.execute(
+                "update products set available_inventory = ?, updated_at = ? where id = ?",
+                (new_qty, now, product_id),
+            )
+            self.conn.execute(
+                """
+                insert into inventory_history (
+                    id, product_id, change_qty, previous_qty, new_qty, reason, reference_id, created_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (_new_id(), product_id, change_qty, prev_qty, new_qty, reason, reference_id, now),
+            )
+        return self.get_product(product_id)  # type: ignore[return-value]
+
+    def get_inventory_history(self, product_id: str, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "select * from inventory_history where product_id = ? order by created_at desc limit ?",
+            (product_id, limit),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def deduct_inventory_atomic(self, items: list[tuple[str, int]], reference_id: str) -> bool:
+        """Atomic stock deduction across multiple items for deal closure.
+        
+        Guarantees that two concurrent negotiations NEVER oversell inventory.
+        """
+        with self.conn:
+            # 1. Verify all stock is sufficient
+            for pid, qty in items:
+                row = self.conn.execute(
+                    "select available_inventory, name, id from products where id = ? or sku = ?", (pid, pid)
+                ).fetchone()
+                if not row or int(row["available_inventory"]) < qty:
+                    avail = row["available_inventory"] if row else 0
+                    pname = row["name"] if row else pid
+                    raise ValueError(f"Insufficient inventory for '{pname}'. Available: {avail}, Needed: {qty}")
+
+            # 2. Perform deductions and history records
+            now = _now()
+            for pid, qty in items:
+                row = self.conn.execute(
+                    "select available_inventory, id from products where id = ? or sku = ?", (pid, pid)
+                ).fetchone()
+                real_id = str(row["id"])
+                prev_qty = int(row["available_inventory"])
+                new_qty = prev_qty - qty
+                self.conn.execute(
+                    "update products set available_inventory = ?, updated_at = ? where id = ?",
+                    (new_qty, now, real_id),
+                )
+                self.conn.execute(
+                    """
+                    insert into inventory_history (
+                        id, product_id, change_qty, previous_qty, new_qty, reason, reference_id, created_at
+                    ) values (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (_new_id(), real_id, -qty, prev_qty, new_qty, "DEAL_CLOSED", reference_id, now),
+                )
+        return True
+
+    # =========================================================================
+    # NegotiAgent: Policies
+    # =========================================================================
+
+    def get_category_policy(self, category: str) -> dict[str, Any] | None:
+        row = self.conn.execute("select * from policies where category = ?", (category,)).fetchone()
+        return dict(row) if row else None
+
+    def list_category_policies(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute("select * from policies order by category asc").fetchall()
+        return [dict(r) for r in rows]
+
+    def upsert_category_policy(
+        self,
+        category: str,
+        min_margin_pct: float,
+        max_discount_pct: float,
+        bundle_discount_cap_pct: float = 0.20,
+        volume_discount_threshold: int = 10,
+        volume_discount_pct: float = 0.05,
+    ) -> dict[str, Any]:
+        now = _now()
+        existing = self.get_category_policy(category)
+        with self.conn:
+            if existing:
+                self.conn.execute(
+                    """
+                    update policies set
+                        min_margin_pct = ?, max_discount_pct = ?, bundle_discount_cap_pct = ?,
+                        volume_discount_threshold = ?, volume_discount_pct = ?, updated_at = ?
+                    where category = ?
+                    """,
+                    (
+                        min_margin_pct, max_discount_pct, bundle_discount_cap_pct,
+                        volume_discount_threshold, volume_discount_pct, now, category,
+                    ),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    insert into policies (
+                        id, category, min_margin_pct, max_discount_pct, bundle_discount_cap_pct,
+                        volume_discount_threshold, volume_discount_pct, updated_at
+                    ) values (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        _new_id(), category, min_margin_pct, max_discount_pct,
+                        bundle_discount_cap_pct, volume_discount_threshold, volume_discount_pct, now,
+                    ),
+                )
+        return self.get_category_policy(category)  # type: ignore[return-value]
+
+    def get_global_policy(self) -> dict[str, Any]:
+        row = self.conn.execute("select * from global_policy limit 1").fetchone()
+        if not row:
+            now = _now()
+            with self.conn:
+                self.conn.execute(
+                    """
+                    insert into global_policy (
+                        id, max_rounds, min_overall_margin_pct, max_overall_discount_pct,
+                        strict_inventory_lock, disallow_unlisted_products, updated_at
+                    ) values (?, 10, 0.10, 0.35, 1, 1, ?)
+                    """,
+                    (_new_id(), now),
+                )
+            row = self.conn.execute("select * from global_policy limit 1").fetchone()
+        d = dict(row)
+        d["strict_inventory_lock"] = bool(d["strict_inventory_lock"])
+        d["disallow_unlisted_products"] = bool(d["disallow_unlisted_products"])
+        return d
+
+    def upsert_global_policy(self, **updates: Any) -> dict[str, Any]:
+        curr = self.get_global_policy()
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                update global_policy set
+                    max_rounds = ?, min_overall_margin_pct = ?, max_overall_discount_pct = ?,
+                    strict_inventory_lock = ?, disallow_unlisted_products = ?, updated_at = ?
+                where id = ?
+                """,
+                (
+                    updates.get("max_rounds", curr["max_rounds"]),
+                    updates.get("min_overall_margin_pct", curr["min_overall_margin_pct"]),
+                    updates.get("max_overall_discount_pct", curr["max_overall_discount_pct"]),
+                    1 if updates.get("strict_inventory_lock", curr["strict_inventory_lock"]) else 0,
+                    1 if updates.get("disallow_unlisted_products", curr["disallow_unlisted_products"]) else 0,
+                    now,
+                    curr["id"],
+                ),
+            )
+        return self.get_global_policy()
+
+    # =========================================================================
+    # NegotiAgent: Negotiations & Rounds
+    # =========================================================================
+
+    def create_negotiation(
+        self,
+        buyer_id: str,
+        buyer_personality: str = "cooperative",
+        requested_items: list[dict[str, Any]] | None = None,
+        max_rounds: int = 10,
+        negotiation_id: str | None = None,
+    ) -> dict[str, Any]:
+        nid = negotiation_id or f"NEG-{uuid.uuid4().hex[:8].upper()}"
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into negotiations (
+                    id, buyer_id, buyer_personality, requested_items, current_round,
+                    max_rounds, status, final_decision, agreed_deal_value_paise,
+                    agreed_profit_paise, policy_violations_count, manipulation_detected,
+                    created_at, updated_at
+                ) values (?, ?, ?, ?, 0, ?, 'INITIATED', null, null, null, 0, 0, ?, ?)
+                """,
+                (nid, buyer_id, buyer_personality, json.dumps(requested_items or []), max_rounds, now, now),
+            )
+            self.record_audit_event("NEGOTIATION_INITIATED", nid, "system", {
+                "buyer_id": buyer_id,
+                "personality": buyer_personality,
+                "items": requested_items or [],
+            })
+        return self.get_negotiation(nid)  # type: ignore[return-value]
+
+    def get_negotiation(self, negotiation_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("select * from negotiations where id = ?", (negotiation_id,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        try:
+            d["requested_items"] = json.loads(d["requested_items"])
+        except Exception:
+            d["requested_items"] = []
+        return d
+
+    def list_negotiations(
+        self,
+        status: str | None = None,
+        buyer_id: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        query = "select * from negotiations where 1=1"
+        params: list[Any] = []
+        if status:
+            query += " and status = ?"
+            params.append(status)
+        if buyer_id:
+            query += " and buyer_id = ?"
+            params.append(buyer_id)
+        query += " order by created_at desc limit ?"
+        params.append(limit)
+
+        rows = self.conn.execute(query, params).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["requested_items"] = json.loads(d["requested_items"])
+            except Exception:
+                d["requested_items"] = []
+            result.append(d)
+        return result
+
+    def update_negotiation(
+        self,
+        negotiation_id: str,
+        current_round: int,
+        status: str,
+        final_decision: str | None = None,
+        agreed_deal_value_paise: int | None = None,
+        agreed_profit_paise: int | None = None,
+        policy_violations_count: int = 0,
+        manipulation_detected: int = 0,
+    ) -> dict[str, Any] | None:
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                update negotiations set
+                    current_round = ?, status = ?, final_decision = ?,
+                    agreed_deal_value_paise = ?, agreed_profit_paise = ?,
+                    policy_violations_count = policy_violations_count + ?,
+                    manipulation_detected = manipulation_detected + ?,
+                    updated_at = ?
+                where id = ?
+                """,
+                (
+                    current_round, status, final_decision,
+                    agreed_deal_value_paise, agreed_profit_paise,
+                    policy_violations_count, manipulation_detected, now,
+                    negotiation_id,
+                ),
+            )
+        return self.get_negotiation(negotiation_id)
+
+    def record_negotiation_round(
+        self,
+        *,
+        negotiation_id: str,
+        round_num: int,
+        buyer_action: str,
+        buyer_message: str,
+        buyer_offer_paise: int,
+        seller_decision: str,
+        seller_response: str,
+        seller_counteroffer_paise: int,
+        policy_validation: dict[str, Any] | None = None,
+        manipulation_flags: list[str] | None = None,
+    ) -> dict[str, Any]:
+        rid = _new_id()
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into negotiation_rounds (
+                    id, negotiation_id, round_num, buyer_action, buyer_message,
+                    buyer_offer_paise, seller_decision, seller_response,
+                    seller_counteroffer_paise, policy_validation, manipulation_flags, created_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    rid, negotiation_id, round_num, buyer_action, buyer_message,
+                    buyer_offer_paise, seller_decision, seller_response,
+                    seller_counteroffer_paise, json.dumps(policy_validation or {}),
+                    json.dumps(manipulation_flags or []), now,
+                ),
+            )
+        return {
+            "id": rid,
+            "negotiation_id": negotiation_id,
+            "round_num": round_num,
+            "buyer_action": buyer_action,
+            "buyer_message": buyer_message,
+            "buyer_offer_paise": buyer_offer_paise,
+            "seller_decision": seller_decision,
+            "seller_response": seller_response,
+            "seller_counteroffer_paise": seller_counteroffer_paise,
+            "policy_validation": policy_validation or {},
+            "manipulation_flags": manipulation_flags or [],
+            "created_at": now,
+        }
+
+    def get_negotiation_rounds(self, negotiation_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "select * from negotiation_rounds where negotiation_id = ? order by round_num asc",
+            (negotiation_id,),
+        ).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["policy_validation"] = json.loads(d["policy_validation"])
+            except Exception:
+                d["policy_validation"] = {}
+            try:
+                d["manipulation_flags"] = json.loads(d["manipulation_flags"])
+            except Exception:
+                d["manipulation_flags"] = []
+            result.append(d)
+        return result
+
+    # =========================================================================
+    # NegotiAgent: Deals / Orders
+    # =========================================================================
+
+    def create_deal(
+        self,
+        *,
+        negotiation_id: str,
+        buyer_id: str,
+        items: list[dict[str, Any]],
+        total_paise: int,
+        total_cost_paise: int,
+        profit_paise: int,
+        margin_pct: float,
+    ) -> dict[str, Any]:
+        did = f"DEAL-{uuid.uuid4().hex[:8].upper()}"
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into deals (
+                    id, negotiation_id, buyer_id, items, total_paise, total_cost_paise,
+                    profit_paise, margin_pct, status, created_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, 'CLOSED', ?)
+                """,
+                (did, negotiation_id, buyer_id, json.dumps(items), total_paise, total_cost_paise, profit_paise, margin_pct, now),
+            )
+            self.record_audit_event("DEAL_CLOSED", did, "seller_agent", {
+                "negotiation_id": negotiation_id,
+                "buyer_id": buyer_id,
+                "total_paise": total_paise,
+                "profit_paise": profit_paise,
+                "margin_pct": margin_pct,
+            })
+        return self.get_deal(did)  # type: ignore[return-value]
+
+    def get_deal(self, deal_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("select * from deals where id = ?", (deal_id,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        try:
+            d["items"] = json.loads(d["items"])
+        except Exception:
+            d["items"] = []
+        return d
+
+    def list_deals(self, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self.conn.execute("select * from deals order by created_at desc limit ?", (limit,)).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["items"] = json.loads(d["items"])
+            except Exception:
+                d["items"] = []
+            result.append(d)
+        return result
+
+    # =========================================================================
+    # NegotiAgent: Audit & Compliance
+    # =========================================================================
+
+    def record_audit_event(
+        self,
+        event_type: str,
+        entity_id: str,
+        actor: str,
+        payload: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        aid = _new_id()
+        now = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into audit_logs (id, event_type, entity_id, actor, payload, created_at)
+                values (?, ?, ?, ?, ?, ?)
+                """,
+                (aid, event_type, entity_id, actor, json.dumps(payload or {}), now),
+            )
+        return {
+            "id": aid,
+            "event_type": event_type,
+            "entity_id": entity_id,
+            "actor": actor,
+            "payload": payload or {},
+            "created_at": now,
+        }
+
+    def list_audit_events(
+        self,
+        event_type: str | None = None,
+        entity_id: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        query = "select * from audit_logs where 1=1"
+        params: list[Any] = []
+        if event_type:
+            query += " and event_type = ?"
+            params.append(event_type)
+        if entity_id:
+            query += " and entity_id = ?"
+            params.append(entity_id)
+        query += " order by created_at desc limit ?"
+        params.append(limit)
+
+        rows = self.conn.execute(query, params).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["payload"] = json.loads(d["payload"])
+            except Exception:
+                d["payload"] = {}
+            result.append(d)
+        return result
+
+    # =========================================================================
+    # NegotiAgent: Negotiation Analytics
+    # =========================================================================
+
+    def get_negotiation_analytics(self) -> dict[str, Any]:
+        """Compute real, verified analytics across all negotiations and deals."""
+        total_negs = int(self.conn.execute("select count(*) c from negotiations").fetchone()["c"])
+        successful_deals = int(
+            self.conn.execute("select count(*) c from negotiations where status = 'AGREED'").fetchone()["c"]
+        )
+        rejected_negs = int(
+            self.conn.execute("select count(*) c from negotiations where status in ('REJECTED', 'WALKED_AWAY')").fetchone()["c"]
+        )
+        active_negs = int(
+            self.conn.execute("select count(*) c from negotiations where status in ('INITIATED', 'IN_PROGRESS')").fetchone()["c"]
+        )
+        expired_negs = int(
+            self.conn.execute("select count(*) c from negotiations where status = 'EXPIRED'").fetchone()["c"]
+        )
+
+        deals_stats = self.conn.execute(
+            """
+            select
+                coalesce(sum(total_paise), 0) as total_rev,
+                coalesce(sum(profit_paise), 0) as total_profit,
+                coalesce(avg(margin_pct), 0.0) as avg_margin
+            from deals
+            """
+        ).fetchone()
+        total_rev = int(deals_stats["total_rev"])
+        total_profit = int(deals_stats["total_profit"])
+        avg_margin = float(deals_stats["avg_margin"])
+
+        # Violations and manipulations
+        violation_row = self.conn.execute(
+            "select coalesce(sum(policy_violations_count), 0) v, coalesce(sum(manipulation_detected), 0) m from negotiations"
+        ).fetchone()
+        violations_count = int(violation_row["v"])
+        manipulations_count = int(violation_row["m"])
+
+        # Deal closure rate
+        closed_negs = successful_deals + rejected_negs + expired_negs
+        closure_rate = round(successful_deals / closed_negs, 4) if closed_negs > 0 else 0.0
+
+        # Rounds distribution
+        rounds_rows = self.conn.execute(
+            "select current_round, count(*) c from negotiations group by current_round order by current_round asc"
+        ).fetchall()
+        rounds_distribution = [{"round": int(r["current_round"]), "count": int(r["c"])} for r in rounds_rows]
+
+        # Personality performance breakdown
+        personality_rows = self.conn.execute(
+            """
+            select
+                buyer_personality,
+                count(*) total,
+                sum(case when status = 'AGREED' then 1 else 0 end) agreed,
+                sum(case when status in ('REJECTED', 'WALKED_AWAY', 'EXPIRED') then 1 else 0 end) failed,
+                avg(current_round) avg_rounds
+            from negotiations
+            group by buyer_personality
+            """
+        ).fetchall()
+        personality_breakdown = [
+            {
+                "personality": r["buyer_personality"],
+                "total": int(r["total"]),
+                "agreed": int(r["agreed"]),
+                "failed": int(r["failed"]),
+                "avg_rounds": round(float(r["avg_rounds"] or 0), 1),
+                "deal_rate": round(int(r["agreed"]) / int(r["total"]), 3) if int(r["total"]) > 0 else 0.0,
+            }
+            for r in personality_rows
+        ]
+
+        return {
+            "total_negotiations": total_negs,
+            "successful_deals": successful_deals,
+            "failed_negotiations": rejected_negs + expired_negs,
+            "active_negotiations": active_negs,
+            "deal_closure_rate": closure_rate,
+            "total_revenue_paise": total_rev,
+            "total_profit_paise": total_profit,
+            "avg_margin_pct": avg_margin,
+            "policy_violations_count": violations_count,
+            "manipulation_attempts_count": manipulations_count,
+            "rounds_distribution": rounds_distribution,
+            "personality_breakdown": personality_breakdown,
+        }
+

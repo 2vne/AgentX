@@ -1,7 +1,7 @@
-/** Thin client over the FastAPI service. No business logic lives here. */
+/** Thin client over the NegotiAgent FastAPI service. */
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:8001";
 
 export class ApiError extends Error {
   constructor(
@@ -29,7 +29,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch {
     throw new ApiError(
-      "Could not reach the FinPilot service. Is the API running?",
+      "Could not reach the NegotiAgent service. Is the API running on " + API_BASE + "?",
       0,
     );
   }
@@ -58,10 +58,19 @@ export const api = {
       method: "POST",
       body: body === undefined ? "{}" : JSON.stringify(body),
     }),
+  put: <T>(path: string, body?: unknown) =>
+    request<T>(path, {
+      method: "PUT",
+      body: body === undefined ? "{}" : JSON.stringify(body),
+    }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, {
       method: "PATCH",
       body: body === undefined ? "{}" : JSON.stringify(body),
+    }),
+  delete: <T>(path: string) =>
+    request<T>(path, {
+      method: "DELETE",
     }),
   postForm: <T>(path: string, form: FormData) =>
     request<T>(path, { method: "POST", body: form }),

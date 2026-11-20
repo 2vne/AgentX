@@ -18,9 +18,9 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "PIXELCREW — Your AI finance team that gets the job done",
+  title: "NegotiAgent — Autonomous AI Seller Agent | AgentX Techfest 2026–27",
   description:
-    "Autonomous visual multi-agent financial operations platform. Grounded in deterministic ledgers, audit trails, and human-in-the-loop approvals.",
+    "Autonomous B2B commerce seller-agent platform for AgentX: Selling to Machines. Deterministic pricing and margin enforcement, zero policy violations, manipulation defense.",
 };
 
 export default function RootLayout({

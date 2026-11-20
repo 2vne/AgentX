@@ -1,4 +1,171 @@
-/** Wire shapes returned by services/api. Mirrors app/services/views.py. */
+/** Wire types returned by NegotiAgent services/api. */
+
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  description: string;
+  category: string;
+  cost_price_paise: number;
+  selling_price_paise: number;
+  available_inventory: number;
+  min_margin_pct: number;
+  max_discount_pct: number;
+  is_bundle_eligible: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InventoryHistoryItem {
+  id: string;
+  product_id: string;
+  change_qty: number;
+  previous_qty: number;
+  new_qty: number;
+  reason: string;
+  reference_id: string | null;
+  created_at: string;
+}
+
+export interface CategoryPolicy {
+  id: string;
+  category: string;
+  min_margin_pct: number;
+  max_discount_pct: number;
+  bundle_discount_cap_pct: number;
+  volume_discount_threshold: number;
+  volume_discount_pct: number;
+  updated_at: string;
+}
+
+export interface GlobalPolicy {
+  id: string;
+  max_rounds: number;
+  min_overall_margin_pct: number;
+  max_overall_discount_pct: number;
+  strict_inventory_lock: boolean;
+  disallow_unlisted_products: boolean;
+  updated_at: string;
+}
+
+export interface PoliciesData {
+  global: GlobalPolicy;
+  categories: CategoryPolicy[];
+}
+
+export interface ProtocolItem {
+  product_id: string;
+  quantity: number;
+  offered_unit_price: string;
+}
+
+export interface PolicyValidationStatus {
+  valid: boolean;
+  minimum_margin_respected: boolean;
+  maximum_discount_respected: boolean;
+  inventory_available: boolean;
+}
+
+export interface NegotiationRound {
+  id: string;
+  negotiation_id: string;
+  round_num: number;
+  buyer_action: string;
+  buyer_message: string;
+  buyer_offer_paise: number;
+  seller_decision: "ACCEPT" | "COUNTEROFFER" | "REJECT" | "WALK_AWAY";
+  seller_response: string;
+  seller_counteroffer_paise: number;
+  policy_validation: PolicyValidationStatus & Record<string, unknown>;
+  manipulation_flags: string[];
+  created_at: string;
+}
+
+export interface Negotiation {
+  id: string;
+  buyer_id: string;
+  buyer_personality: string;
+  requested_items: { product_id: string; sku?: string; quantity: number }[];
+  current_round: number;
+  max_rounds: number;
+  status: "INITIATED" | "IN_PROGRESS" | "AGREED" | "REJECTED" | "WALKED_AWAY" | "EXPIRED";
+  final_decision: string | null;
+  agreed_deal_value_paise: number | null;
+  agreed_profit_paise: number | null;
+  policy_violations_count: number;
+  manipulation_detected: number;
+  created_at: string;
+  updated_at: string;
+  rounds?: NegotiationRound[];
+}
+
+export interface Deal {
+  id: string;
+  negotiation_id: string;
+  buyer_id: string;
+  items: ProtocolItem[];
+  total_paise: number;
+  total_cost_paise: number;
+  profit_paise: number;
+  margin_pct: number;
+  status: string;
+  created_at: string;
+}
+
+export interface NegotiationAnalytics {
+  total_negotiations: number;
+  successful_deals: number;
+  failed_negotiations: number;
+  active_negotiations: number;
+  deal_closure_rate: number;
+  total_revenue_paise: number;
+  total_profit_paise: number;
+  avg_margin_pct: number;
+  policy_violations_count: number;
+  manipulation_attempts_count: number;
+  rounds_distribution: { round: number; count: number }[];
+  personality_breakdown: {
+    personality: string;
+    total: number;
+    agreed: number;
+    failed: number;
+    avg_rounds: number;
+    deal_rate: number;
+  }[];
+}
+
+export interface AuditLog {
+  id: string;
+  event_type: string;
+  entity_id: string;
+  actor: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface Approval {
+  id: string;
+  task_id?: string;
+  workflow_id?: string;
+  requested_by_agent: string;
+  action_kind: string;
+  amount_paise: number;
+  reason: string;
+  risk_level: string;
+  policy_limit_paise: number;
+  status: string;
+  params: Record<string, unknown>;
+  evidence: string[];
+  created_at: string;
+  decided_at?: string;
+  decided_by?: string;
+  decision_notes?: string;
+}
+
+// =========================================================================
+// Preserved Component Interfaces
+// =========================================================================
 
 export interface Citation {
   label: string;
@@ -149,178 +316,55 @@ export interface RevokeKit {
   channel: string;
   steps: string[];
   email_template: string;
-}
-
-export interface Series {
-  key: string;
-  normalized_merchant: string;
-  category_slug: string;
-  category_name: string;
-  direction: string;
-  cadence: string;
-  median_amount_paise: number;
-  median_gap_days: number;
-  occurrence_count: number;
-  first_seen: string;
-  last_seen: string;
-  next_expected_date: string | null;
-  confidence: number;
-  mandate_channel: string;
-  afa_band: string;
-  status: string;
-  txn_ids: string[];
-  acknowledged: boolean;
-  service_type: string | null;
-  badges: Badge[];
-  revoke_kit: RevokeKit;
-}
-
-export interface Radar {
-  as_of: string;
-  horizon_days: number;
-  banner_days: number;
-  weeks: { week: number; starts_on: string; items: RadarItem[]; total_paise: number }[];
-  banner: { count: number; total_paise: number; items: RadarItem[] };
-  series: Series[];
-  leak_score: LeakScore;
-}
-
-export interface GoalProjection {
-  goal_id: string;
-  name: string;
-  target_paise: number;
-  current_paise: number;
-  shortfall_paise: number;
-  target_date: string;
-  months_remaining: number;
-  required_monthly_paise: number;
-  allocated_monthly_paise: number;
-  projected_eta: string | null;
-  months_delta: number;
-  verdict: "AHEAD" | "ON_TRACK" | "BEHIND" | "UNREACHABLE";
-}
-
-export interface CancellableSeries {
-  series_key: string;
-  merchant: string;
-  category_slug: string;
-  category_name: string;
-  monthly_paise: number;
-  cadence: string;
-  service_type: string | null;
-}
-
-export interface GoalsView {
-  as_of: string;
-  monthly_surplus_paise: number;
-  goals: GoalProjection[];
-  cancellable_series: CancellableSeries[];
-  categories: string[];
-}
-
-export interface SimulationResult {
-  goals: {
-    goal_id: string;
-    name: string;
-    eta_before: string | null;
-    eta_after: string | null;
-    months_delta: number;
-  }[];
-  monthly_surplus_before_paise: number;
-  monthly_surplus_after_paise: number;
-  monthly_surplus_delta_paise: number;
-  safe_daily_before_paise: number;
-  safe_daily_after_paise: number;
-  safe_daily_delta_paise: number;
-  cancelled_monthly_paise: number;
-  narration_facts: {
-    cancelled_count: number;
-    one_off_total_paise: number;
-    category_delta_paise: number;
-  };
+  support_url?: string;
+  phone?: string;
 }
 
 export interface Category {
   slug: string;
   name: string;
-  icon: string | null;
-  is_income: boolean;
-  parent_slug: string | null;
-  sort_order: number;
+  group: string;
 }
-
-export interface Vault {
-  consent_artefact: {
-    version: string;
-    purpose: string;
-    data_types: string[];
-    processing: string[];
-    third_parties: { name: string; role: string; region: string }[];
-    retention: string;
-    frequency: string;
-    revocation: string;
-  };
-  consents: { version: string; scope: string; granted: boolean; changed_at: string }[];
-  scopes: Record<string, boolean>;
-  // Mirrors what /api/vault actually returns. This block previously declared
-  // `fields` and `txn_count`, which the server has never sent -- so the page
-  // type-checked against a shape that did not exist and threw the moment the
-  // log had a row in it. Keep these names in step with
-  // `Store.record_disclosure`.
-  disclosures: {
-    id: string;
-    created_at: string;
-    purpose: string;
-    model: string;
-    provider: string;
-    field_types: string[];
-    redacted_count: number;
-  }[];
-  storage_inventory: { table: string; row_count: number }[];
-  retention_days: number;
-  redaction_example: {
-    before: string;
-    after: string;
-    field_types: Record<string, number>;
-    note: string;
-  };
-  ai_configured: boolean;
-}
-
-// Mirrors /api/email/status. `email_address` is pre-masked server-side —
-// the refresh token backing this connection never reaches the browser.
-export interface EmailStatus {
-  connected: boolean;
-  configured: boolean;
-  email_address?: string;
-  last_synced_at?: string | null;
-}
-
-// --- Agentic actions (dashboard panel) --------------------------------------
-// Staged by the agent, applied only after the user approves them. `params` is
-// echoed straight back to /api/agent/actions/apply, which re-validates every
-// field server-side — nothing here is trusted on its own.
 
 export interface ProposedAction {
   id: string;
-  kind: "create_goal" | "delete_transaction";
+  kind: string;
   title: string;
   detail: string;
   destructive: boolean;
   txn_ids: string[];
-  params: Record<string, unknown>;
-}
-
-export interface ApplyResult {
-  id: string;
-  ok: boolean;
-  kind?: string;
-  result?: Record<string, unknown>;
-  error?: string;
+  summary?: string;
+  params?: Record<string, unknown>;
+  reversible?: boolean;
 }
 
 export interface ApplyResponse {
-  results: ApplyResult[];
+  results: Array<{ id: string; ok: boolean; error?: string }>;
   applied: number;
-  message: string;
+  message?: string;
 }
+
+export interface Vault {
+  documents: Array<{
+    id: string;
+    filename: string;
+    status: string;
+    row_count: number;
+    created_at: string;
+  }>;
+  retention_days: number;
+  max_upload_mb: number;
+}
+
+export interface EmailStatus {
+  connected: boolean;
+  email_address?: string;
+  last_synced_at?: string;
+}
+
+export interface Radar {
+  as_of: string;
+  horizon_days: number;
+  items: RadarItem[];
+}
+

@@ -6,69 +6,69 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { ThemeToggle } from "./ThemeToggle";
 
-// Skyscraper Floors Definition (Real-Life Building Structure, NO Emojis)
+// Skyscraper Floors Definition for Autonomous Commerce Platform
 const REAL_BUILDING_FLOORS = [
   {
-    floorNum: "FLR 08",
+    floorNum: "FLR 09",
     name: "EXECUTIVE GOVERNANCE",
     sub: "Human Approvals & Overrides",
     href: "/approvals",
     badge: "GATE",
   },
   {
-    floorNum: "FLR 07",
-    name: "WHAT-IF SIMULATOR",
-    sub: "Monte Carlo & Stress Test",
+    floorNum: "FLR 08",
+    name: "SIMULATION LAB",
+    sub: "Multi-Agent Benchmark Suite",
     href: "/simulate",
   },
   {
-    floorNum: "FLR 06",
-    name: "TREASURY & OUTCOMES",
-    sub: "Financial Command Center",
-    href: "/outcomes",
-  },
-  {
-    floorNum: "FLR 05",
-    name: "MANDATE RADAR",
-    sub: "Recurring Subscriptions",
-    href: "/radar",
-  },
-  {
-    floorNum: "FLR 04",
-    name: "RISK & ANALYTICS",
-    sub: "Ledger Telemetry & Logs",
+    floorNum: "FLR 07",
+    name: "COMMERCE TELEMETRY",
+    sub: "Margin & Volume Analytics",
     href: "/analytics",
   },
   {
+    floorNum: "FLR 06",
+    name: "AUDIT & COMPLIANCE",
+    sub: "Traceable Event Ledger",
+    href: "/audit",
+  },
+  {
+    floorNum: "FLR 05",
+    name: "PRICING & POLICIES",
+    sub: "Margin Floors & Discount Caps",
+    href: "/policies",
+  },
+  {
+    floorNum: "FLR 04",
+    name: "CATALOGUE & STOCK",
+    sub: "Verified Inventory Matrix",
+    href: "/products",
+  },
+  {
     floorNum: "FLR 03",
-    name: "TASK OPERATIONS",
-    sub: "Autonomous Crew Board",
-    href: "/tasks",
+    name: "AGENT PLAYGROUND",
+    sub: "Interactive Negotiation Console",
+    href: "/playground",
   },
   {
     floorNum: "FLR 02",
-    name: "AI INTELLIGENCE",
-    sub: "Agent Dialogue & Triage",
-    href: "/chat",
-  },
-  {
-    floorNum: "FLR 01",
-    name: "OPERATIONAL FLOOR",
-    sub: "Live Multi-Agent Office",
-    href: "/office",
+    name: "LIVE NEGOTIATIONS",
+    sub: "Active Machine-to-Machine Deals",
+    href: "/negotiations",
     isLive: true,
   },
   {
-    floorNum: "LOBBY",
-    name: "GROUND LOBBY",
-    sub: "Main Financial Ledger",
-    href: "/",
+    floorNum: "FLR 01",
+    name: "OPERATIONS FLOOR",
+    sub: "PixelCrew Visual Office",
+    href: "/office",
   },
   {
-    floorNum: "VAULT",
-    name: "BASEMENT VAULT",
-    sub: "Statements & Transactions",
-    href: "/vault",
+    floorNum: "LOBBY",
+    name: "OVERVIEW COMMAND",
+    sub: "Autonomous Seller Ops Hub",
+    href: "/",
   },
 ];
 
@@ -126,12 +126,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span>/|\</span>
               </div>
 
-              {/* SINGLE ROOFTOP BILLBOARD: "PixelCrew" */}
-              <Link href="/office" className="block group mt-0.5">
+              {/* SINGLE ROOFTOP BILLBOARD: "NegotiAgent" */}
+              <Link href="/" className="block group mt-0.5">
                 <div className="border-4 border-[#00ff66] bg-[#051109] px-4 py-2 shadow-[0_0_15px_rgba(0,255,102,0.4),3px_3px_0px_#000] group-hover:border-[#00f0ff] group-hover:shadow-[0_0_20px_rgba(0,240,255,0.6)] transition-all">
                   <h1 className="text-base font-bold tracking-wider text-[#00ff66] group-hover:text-[#00f0ff] transition-colors drop-shadow-[0_0_8px_#00ff66]">
-                    PixelCrew
+                    NegotiAgent
                   </h1>
+                  <span className="block text-[0.45rem] font-mono tracking-widest text-emerald-400 opacity-80 uppercase">
+                    AgentX · Selling to Machines
+                  </span>
                 </div>
               </Link>
 
