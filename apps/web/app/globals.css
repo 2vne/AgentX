@@ -1,0 +1,398 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap');
+@import "tailwindcss";
+
+/*
+  PIXELCREW DESIGN SYSTEM — RETRO NEON ARCADE CYBERPUNK
+  Rules:
+  1. ZERO ROUNDED EDGES: strictly 0px radius on all elements, buttons, badges, modals, cards, inputs.
+  2. TRUE PIXELATED TYPOGRAPHY: All UI text uses 'Silkscreen', 'Press Start 2P', or monospace.
+  3. NEON PALETTE: Electric green (#00ff66), Cyber cyan (#00f0ff), Hot pink (#ff007f), Neon yellow (#ffe600), Neon purple (#b026ff).
+*/
+
+/* Strict zero-rounding across the entire website */
+*, *::before, *::after {
+  border-radius: 0px !important;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Neon palette tokens */
+  --neon-green: #00ff66;
+  --neon-cyan: #00f0ff;
+  --neon-pink: #ff007f;
+  --neon-yellow: #ffe600;
+  --neon-purple: #b026ff;
+  --neon-orange: #ff6600;
+
+  /* Cyber dark ground */
+  --bg: #070b10;
+  --bg-tint-a: #05080c;
+  --bg-tint-b: #0c1219;
+  --surface-solid: #0d1520;
+
+  /* Neon glass surfaces */
+  --glass: rgba(13, 21, 32, 0.88);
+  --glass-strong: rgba(16, 26, 40, 0.95);
+  --glass-border: rgba(0, 240, 255, 0.28);
+  --glass-shadow: 0 0 15px rgba(0, 240, 255, 0.12), 3px 3px 0px #000000;
+  --glass-blur: 0px;
+
+  --fg: #e6f8f0;
+  --fg-muted: #8ba89b;
+  --fg-subtle: #5f7a6f;
+
+  --primary: #00ff66;
+  --primary-fg: #05080c;
+  --primary-soft: rgba(0, 255, 102, 0.14);
+
+  --accent: #00f0ff;
+  --accent-soft: rgba(0, 240, 255, 0.14);
+
+  --positive: #00ff66;
+  --caution: #ffe600;
+  --critical: #ff0055;
+
+  --border: rgba(0, 240, 255, 0.22);
+  --border-strong: #00f0ff;
+  --focus: #00ff66;
+
+  --radius: 0px;
+  --radius-sm: 0px;
+}
+
+:root[data-theme="dark"], :root {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface-solid);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-positive: var(--positive);
+  --color-caution: var(--caution);
+  --color-critical: var(--critical);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+
+  --font-sans: 'Press Start 2P', monospace;
+  --font-display: 'Press Start 2P', monospace;
+
+  --radius-glass: 0px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: 'Press Start 2P', monospace !important;
+  font-size: 11px;
+  line-height: 1.6;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: geometricPrecision;
+  image-rendering: pixelated;
+}
+
+/* Global pixel typography enforcement (Press Start 2P) */
+button, input, select, textarea, [role="button"], a, span, p, div, label, table, th, td {
+  font-family: 'Press Start 2P', monospace;
+  letter-spacing: -0.01em;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Press Start 2P', monospace;
+  letter-spacing: -0.02em;
+}
+
+/* Figures and digits tabular alignment */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Strict 0px focus treatment */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--neon-cyan) !important;
+  outline-offset: 1px;
+  border-radius: 0px !important;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.6) !important;
+}
+
+/* --- PixelCrew Neon & Retro Utilities --- */
+.pixel-font {
+  font-family: 'Press Start 2P', monospace !important;
+}
+
+.pixel-heading {
+  font-family: 'Press Start 2P', monospace !important;
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+/* Pixelated box cards matching reference hackathon image */
+.pixel-card, .pixel-box {
+  border: 2px solid rgba(0, 240, 255, 0.4);
+  background: #070c14;
+  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(0, 240, 255, 0.15);
+}
+
+.pixel-box-green {
+  border: 2px solid #00ff66;
+  background: #060e11;
+  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(0, 255, 102, 0.2);
+}
+
+.pixel-box-cyan {
+  border: 2px solid #00f0ff;
+  background: #060c14;
+  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(0, 240, 255, 0.2);
+}
+
+.pixel-box-pink {
+  border: 2px solid #ff007f;
+  background: #110710;
+  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(255, 0, 127, 0.2);
+}
+
+.pixel-divider-pink {
+  height: 4px;
+  background: #ff007f;
+  box-shadow: 0 0 8px #ff007f;
+}
+
+.pixel-badge {
+  border: 1px solid currentColor;
+  box-shadow: 2px 2px 0px #000000;
+}
+
+/* Neon Glows */
+.neon-glow-green {
+  box-shadow: 0 0 10px rgba(0, 255, 102, 0.4), inset 0 0 5px rgba(0, 255, 102, 0.15);
+}
+
+.neon-glow-cyan {
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4), inset 0 0 5px rgba(0, 240, 255, 0.15);
+}
+
+.neon-glow-pink {
+  box-shadow: 0 0 10px rgba(255, 0, 127, 0.4), inset 0 0 5px rgba(255, 0, 127, 0.15);
+}
+
+.neon-glow-yellow {
+  box-shadow: 0 0 10px rgba(255, 230, 0, 0.4), inset 0 0 5px rgba(255, 230, 0, 0.15);
+}
+
+.neon-text-green {
+  color: #00ff66 !important;
+  text-shadow: 0 0 6px rgba(0, 255, 102, 0.6);
+}
+
+.neon-text-cyan {
+  color: #00f0ff !important;
+  text-shadow: 0 0 6px rgba(0, 240, 255, 0.6);
+}
+
+.neon-text-pink {
+  color: #ff007f !important;
+  text-shadow: 0 0 6px rgba(255, 0, 127, 0.6);
+}
+
+.neon-border-green {
+  border: 2px solid #00ff66 !important;
+  box-shadow: 0 0 8px rgba(0, 255, 102, 0.35);
+}
+
+.neon-border-cyan {
+  border: 2px solid #00f0ff !important;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+}
+
+.neon-border-pink {
+  border: 2px solid #ff007f !important;
+  box-shadow: 0 0 8px rgba(255, 0, 127, 0.35);
+}
+
+/* Retro Pixel Button */
+.pixel-btn {
+  border: 2px solid #00f0ff;
+  background: #081119;
+  color: #00f0ff;
+  box-shadow: 2px 2px 0px #000;
+  transition: all 0.1s ease;
+}
+
+.pixel-btn:hover {
+  background: #00f0ff;
+  color: #05080c;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
+}
+
+.pixel-btn-green {
+  border: 2px solid #00ff66;
+  background: #08150e;
+  color: #00ff66;
+  box-shadow: 2px 2px 0px #000;
+  transition: all 0.1s ease;
+}
+
+.pixel-btn-green:hover {
+  background: #00ff66;
+  color: #05080c;
+  box-shadow: 0 0 12px rgba(0, 255, 102, 0.7);
+}
+
+/* Pixelated Neon Form Elements (Strict Zero-Rounding) */
+input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: #0b1118 !important;
+  border: 1px solid #00f0ff !important;
+  height: 8px !important;
+  border-radius: 0px !important;
+  outline: none !important;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 14px !important;
+  height: 18px !important;
+  background: #00ff66 !important;
+  border: 2px solid #000000 !important;
+  border-radius: 0px !important;
+  box-shadow: 0 0 8px #00ff66 !important;
+  cursor: pointer !important;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px !important;
+  height: 18px !important;
+  background: #00ff66 !important;
+  border: 2px solid #000000 !important;
+  border-radius: 0px !important;
+  box-shadow: 0 0 8px #00ff66 !important;
+  cursor: pointer !important;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 2px solid #00f0ff !important;
+  background: #060b10 !important;
+  border-radius: 0px !important;
+  cursor: pointer !important;
+  display: inline-grid !important;
+  place-content: center !important;
+}
+
+input[type="checkbox"]:checked {
+  background: #00ff66 !important;
+  border-color: #00ff66 !important;
+  box-shadow: 0 0 8px #00ff66 !important;
+}
+
+input[type="radio"]:checked {
+  background: #ff007f !important;
+  border-color: #ff007f !important;
+  box-shadow: 0 0 8px #ff007f !important;
+}
+
+input, select, textarea {
+  border-radius: 0px !important;
+  font-family: 'Silkscreen', 'Press Start 2P', monospace !important;
+  -webkit-font-smoothing: none !important;
+  font-smooth: never !important;
+}
+
+dialog, [role="dialog"], [role="alertdialog"], .modal {
+  border-radius: 0px !important;
+  border: 2px solid #00f0ff !important;
+  box-shadow: 4px 4px 0px #000000, 0 0 20px rgba(0, 240, 255, 0.25) !important;
+}
+
+/* Animations */
+@keyframes pixel-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes pixel-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes neon-scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(1000%); }
+}
+
+@keyframes progress-neon-stripe {
+  0% { background-position: 0 0; }
+  100% { background-position: 30px 0; }
+}
+
+.animate-pixel-bounce {
+  animation: pixel-bounce 1s infinite steps(2, jump-none);
+}
+
+.animate-pixel-pulse {
+  animation: pixel-pulse 1.2s infinite steps(2, jump-none);
+}
+
+.animate-neon-stripe {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 16px 16px;
+  animation: progress-neon-stripe 1.5s linear infinite;
+}
+
+/* Custom Pixel Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: #080c10;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b1118;
+  border: 1px solid rgba(0, 240, 255, 0.15);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #00f0ff;
+  border: 1px solid #000;
+  box-shadow: 0 0 4px rgba(0, 240, 255, 0.4);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00ff66;
+}
