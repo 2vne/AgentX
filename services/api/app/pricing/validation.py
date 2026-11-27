@@ -45,3 +45,4 @@ def validate_offer(
         "actual_discount_pct": round(actual_discount, 4),
         "profit_paise": profit_paise,
     }
+

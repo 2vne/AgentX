@@ -121,3 +121,4 @@ def get_inventory_history(
     store: Store = Depends(get_store),
 ) -> list[dict[str, Any]]:
     return store.get_inventory_history(product_id=product_id, limit=limit)
+

@@ -99,3 +99,4 @@ def run_benchmark_suite(
         "zero_policy_violations": all(s["policy_violations"] == 0 for s in summary_by_personality.values()),
         "runs": results,
     }
+

@@ -154,3 +154,4 @@ def test_analytics_and_audit_api(client):
     r_audit = tc.get("/api/audit")
     assert r_audit.status_code == 200
     assert isinstance(r_audit.json(), list)
+

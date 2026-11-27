@@ -55,3 +55,4 @@ def update_global_policy(
     res = store.upsert_global_policy(**payload.model_dump())
     store.record_audit_event("GLOBAL_POLICY_UPDATED", "global", "admin", payload.model_dump())
     return res
+

@@ -62,3 +62,4 @@ class SellerNegotiationResponse(BaseModel):
             if f in v_lower:
                 return "The counteroffer reflects our best permissible pricing for the requested volume and catalog specifications."
         return v
+

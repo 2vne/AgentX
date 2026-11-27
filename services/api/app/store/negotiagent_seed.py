@@ -260,3 +260,4 @@ def _seed_demo_negotiations(store: Store) -> None:
             policy_violations_count=0,
             manipulation_detected=2,
         )
+

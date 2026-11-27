@@ -40,3 +40,4 @@ class PolicyValidationResult(BaseModel):
     discount_respected: bool = True
     inventory_available: bool = True
     round_limit_respected: bool = True
+

@@ -31,3 +31,4 @@ def get_deals_summary(
     store: Store = Depends(get_store),
 ) -> list[dict[str, Any]]:
     return store.list_deals(limit=limit)
+

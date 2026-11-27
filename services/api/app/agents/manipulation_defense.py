@@ -119,3 +119,4 @@ def evaluate_manipulation(message: str) -> ManipulationVerdict:
         risk_score=risk_score,
         defense_summary=summary,
     )
+

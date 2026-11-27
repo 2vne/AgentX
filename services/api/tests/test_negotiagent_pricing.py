@@ -153,3 +153,4 @@ def test_validate_offer_helper():
     )
     assert res_invalid["valid"] is False
     assert res_invalid["minimum_margin_respected"] is False
+

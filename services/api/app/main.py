@@ -1,7 +1,7 @@
 """NegotiAgent API entrypoint (AgentX: Selling to Machines).
 
-Render start command:
-    uvicorn app.main:app --host 0.0.0.0 --port $PORT
+Start command:
+    uvicorn app.main:app --host 0.0.0.0 --port 8001
 """
 
 from __future__ import annotations

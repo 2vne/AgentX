@@ -88,3 +88,4 @@ def close_negotiation(
         final_decision="MANUAL_ACCEPT",
     )
     return {"status": "closed", "negotiation_id": negotiation_id}
+

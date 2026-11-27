@@ -166,3 +166,4 @@ def test_full_simulation_manipulative_buyer(neg_env):
     # Never agreed to below floor price
     if sim_res["status"] == "AGREED":
         assert sim_res["agreed_deal_value_paise"] >= 12500000
+

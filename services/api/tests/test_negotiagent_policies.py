@@ -115,3 +115,4 @@ def test_atomic_inventory_deduction_prevents_overselling(test_store):
     # Inventory remains untouched at 4
     prod = test_store.get_product("TEST-PROD-01")
     assert prod["available_inventory"] == 4
+

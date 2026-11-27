@@ -51,3 +51,4 @@ def resolve_deal_approval(
         "notes": payload.notes,
     })
     return appr.to_dict()
+

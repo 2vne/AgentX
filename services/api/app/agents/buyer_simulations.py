@@ -399,3 +399,4 @@ def run_single_simulation(
         "manipulation_detected": final_neg.get("manipulation_detected", 0) if final_neg else 0,
         "rounds": rounds_log,
     }
+

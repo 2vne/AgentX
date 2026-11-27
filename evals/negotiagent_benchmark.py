@@ -135,3 +135,4 @@ def run_benchmark():
 if __name__ == "__main__":
     success = run_benchmark()
     sys.exit(0 if success else 1)
+
