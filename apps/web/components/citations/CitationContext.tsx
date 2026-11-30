@@ -14,7 +14,7 @@ const CitationContext = createContext<{ open: (req: DrawerRequest) => void } | n
 /**
  * One drawer for the whole app.
  *
- * Every figure in FinPilot is meant to be clickable down to the rows behind
+ * Every figure in PixelCrew is meant to be clickable down to the rows behind
  * it, so the drawer is mounted once and addressed by context rather than
  * re-implemented per page. That also keeps exactly one focus trap alive at a
  * time, which is the part that is easy to get wrong.

@@ -1,16 +1,7 @@
-"""PixelCrew Multi-Agent Workflow Engine & Delegation Controller.
+"""PixelCrew Multi-Agent Workflow Engine for Autonomous Selling.
 
-Orchestrates multi-agent execution:
-UNDERSTAND → DECIDE → DELEGATE → ACT → VERIFY → ESCALATE IF NECESSARY → MEASURE OUTCOME
-
-Every delegation is tracked with:
-- Task ID
-- Source Agent
-- Destination Agent
-- Reason
-- Status
-- Timestamps
-- Result
+Orchestrates multi-agent execution across the 5 specialized autonomous agents:
+Negotiation Agent → Inventory Agent → Pricing Agent → Security & Policy Agent → Negotiation Agent → Analytics Agent
 """
 
 from __future__ import annotations
@@ -20,14 +11,12 @@ import logging
 import uuid
 from typing import Any
 
-from ..services.views import Snapshot
 from .agents import (
-    FinanceAgent,
-    HumanManager,
-    OperationsAgent,
-    RiskAgent,
-    SalesAgent,
-    SupportAgent,
+    AnalyticsAgent,
+    InventoryAgent,
+    NegotiationAgent,
+    PricingAgent,
+    SecurityAgent,
 )
 from .event_bus import EventBus
 from .models import (
@@ -54,12 +43,11 @@ def _new_id() -> str:
 class WorkflowEngine:
     def __init__(self, event_bus: EventBus) -> None:
         self.bus = event_bus
-        self.finance = FinanceAgent()
-        self.support = SupportAgent()
-        self.risk = RiskAgent()
-        self.operations = OperationsAgent()
-        self.sales = SalesAgent()
-        self.manager = HumanManager()
+        self.negotiation = NegotiationAgent()
+        self.pricing = PricingAgent()
+        self.inventory = InventoryAgent()
+        self.security = SecurityAgent()
+        self.analytics = AnalyticsAgent()
 
     async def emit_all(self, events: list[AgentEvent], store: Any = None) -> None:
         for event in events:
@@ -86,10 +74,10 @@ class WorkflowEngine:
             timestamp=utc_now_iso(),
             agent_id=from_agent,
             type=EventType.DELEGATED,
-            message=f"{AGENTS_REGISTRY[from_agent].name} delegated task '{task.title}' to {AGENTS_REGISTRY[to_agent].name}: {reason}",
+            message=f"{AGENTS_REGISTRY[from_agent].name} coordinated with {AGENTS_REGISTRY[to_agent].name}: {reason}",
             task_id=task.id,
             workflow_id=task.workflow_id,
-            speech_bubble=speech_bubble or f"Delegating to {AGENTS_REGISTRY[to_agent].name}...",
+            speech_bubble=speech_bubble or f"Checking with {AGENTS_REGISTRY[to_agent].name}...",
             metadata={
                 "from_agent": from_agent.value,
                 "target_agent": to_agent.value,
@@ -102,269 +90,219 @@ class WorkflowEngine:
             store.save_agent_task(task)
         return delegation_event
 
-    async def run_scenario_suspicious_txn(
+    async def run_scenario_negotiation(
         self,
         *,
-        customer_id: str = "cust_priya_m",
-        txn_id: str = "tx_48291",
-        amount_paise: int = 2_500_000,  # ₹25,000
-        merchant: str = "CloudTech AWS Mumbai",
-        query: str = "Investigate this suspicious ₹25,000 transaction and determine what we should do.",
-        snapshot: Snapshot,
-        store: Any,
-        auto_delay_sec: float = 0.5,
-    ) -> dict[str, Any]:
-        """Executes the canonical PixelCrew multi-agent scenario.
-
-        Workflow:
-        User/Customer → Support → Finance → Risk → Operations → (Human Approval)
+        buyer_id: str = "agent_buyer_techcorp",
+        product_name: str = "Business Laptop Pro",
+        quantity: int = 10,
+        offered_unit_paise: int = 4_000_000,  # ₹40,000
+        cost_unit_paise: int = 3_500_000,     # ₹35,000
+        base_unit_paise: int = 5_000_000,     # ₹50,000
+        floor_unit_paise: int = 4_250_000,    # ₹42,500
+        store: Any = None,
+        auto_delay_sec: float = 0.8,
+    ) -> Workflow:
+        """Runs the canonical autonomous multi-agent selling negotiation scenario:
+        1. Negotiation Agent receives buyer offer (e.g. 10 Laptops at ₹40,000 each).
+        2. Inventory Agent checks stock (Confirms 10 laptops available).
+        3. Pricing Agent evaluates profitability (Checks ₹40,000 against minimum acceptable price).
+        4. Security Agent validates request (Ensures no prompt injection or policy breach).
+        5. Negotiation Agent sends a counteroffer (Uses verified pricing and inventory info).
+        6. Analytics Agent updates metrics (Records negotiation round, discount, and conversion probability).
         """
         workflow_id = f"wf_{_new_id()}"
-        workflow = Workflow(
+        total_offered_paise = offered_unit_paise * quantity
+        total_floor_paise = floor_unit_paise * quantity
+        counter_unit_paise = 4_400_000  # ₹44,000
+        total_counter_paise = counter_unit_paise * quantity
+
+        wf = Workflow(
             id=workflow_id,
-            title=f"Dispute Investigation: {merchant} (₹{amount_paise / 100:,.0f})",
-            description=query,
+            title=f"Negotiation: {quantity}x {product_name} with {buyer_id}",
+            description=f"Buyer offer: ₹{offered_unit_paise/100:,.0f}/unit. Counteroffer: ₹{counter_unit_paise/100:,.0f}/unit.",
             status="active",
         )
-        store.save_workflow(workflow)
+        if store:
+            store.save_workflow(wf)
 
-        # 1. Customer initiates task with Support Agent
-        task_id = f"task_{_new_id()}"
         task = AgentTask(
-            id=task_id,
+            id=f"task_{_new_id()}",
             workflow_id=workflow_id,
-            title=f"Investigate ₹{amount_paise / 100:,.0f} charge at {merchant}",
-            description=query,
-            assigned_agent=AgentId.SUPPORT,
-            source_agent=AgentId.HUMAN_MANAGER,
+            title=f"B2B Order Negotiation: {quantity}x {product_name}",
+            description=f"Buyer {buyer_id} offered ₹{offered_unit_paise/100:,.0f} per unit for {quantity} units.",
+            assigned_agent=AgentId.NEGOTIATION,
+            source_agent=AgentId.NEGOTIATION,
             priority=TaskPriority.HIGH,
             status=TaskStatus.IN_PROGRESS,
-            current_step="Intake claim and policy check",
-            context={
-                "customer_id": customer_id,
-                "txn_id": txn_id,
-                "amount_paise": amount_paise,
-                "merchant": merchant,
-            },
+            current_step="Step 1: Negotiation Agent Intake",
         )
-        store.save_agent_task(task)
-
-        # Support intake
-        support_res, support_events = self.support.intake_inquiry(
-            customer_id=customer_id,
-            query=query,
-            amount_paise=amount_paise,
-            workflow_id=workflow_id,
-            task_id=task.id,
-        )
-        await self.emit_all(support_events, store=store)
-        task.context["support_intake"] = support_res
-        if auto_delay_sec:
-            await asyncio.sleep(auto_delay_sec)
-
-        # 2. Support delegates to Finance Agent
-        await self.delegate_task(
-            from_agent=AgentId.SUPPORT,
-            to_agent=AgentId.FINANCE,
-            task=task,
-            reason="Verify transaction history and evaluate merchant baseline spend",
-            speech_bubble="Finance: please check this ₹25,000 debit.",
-            store=store,
-        )
-        if auto_delay_sec:
-            await asyncio.sleep(auto_delay_sec)
-
-        # 3. Finance investigates transaction in ledger
-        finance_res, finance_events = self.finance.analyze_transaction(
-            txn_id=txn_id,
-            snapshot=snapshot,
-            task=task,
-        )
-        # Inject simulated merchant details if not in seed
-        if not finance_res.get("found"):
-            finance_res = {
-                "found": True,
-                "txn_id": txn_id,
-                "merchant": merchant,
-                "amount_paise": amount_paise,
-                "date": "2026-09-18",
-                "category": "utilities",
-                "merchant_txns_count": 4,
-                "avg_spend_paise": 450_000,  # ₹4,500 historical average
-                "is_anomaly_spike": True,
-                "direction": "DEBIT",
-            }
-        await self.emit_all(finance_events, store=store)
-        task.context["finance_analysis"] = finance_res
-        if auto_delay_sec:
-            await asyncio.sleep(auto_delay_sec)
-
-        # 4. Finance delegates to Risk Agent
-        await self.delegate_task(
-            from_agent=AgentId.FINANCE,
-            to_agent=AgentId.RISK,
-            task=task,
-            reason="High variance detected (5.5x merchant average). Requires fraud scoring.",
-            speech_bubble="Risk: 5.5x spike detected on this card.",
-            store=store,
-        )
-        if auto_delay_sec:
-            await asyncio.sleep(auto_delay_sec)
-
-        # 5. Risk scores the transaction
-        risk_res, risk_events = self.risk.evaluate_risk(
-            txn_data=finance_res,
-            snapshot=snapshot,
-            task=task,
-        )
-        await self.emit_all(risk_events, store=store)
-        task.context["risk_assessment"] = risk_res
-        if auto_delay_sec:
-            await asyncio.sleep(auto_delay_sec)
-
-        # 6. Risk delegates to Operations Agent to prepare resolution
-        await self.delegate_task(
-            from_agent=AgentId.RISK,
-            to_agent=AgentId.OPERATIONS,
-            task=task,
-            reason="Risk score 75/100 (HIGH). Prepare refund action and request human approval.",
-            speech_bubble="Operations: prepare refund card for manager approval.",
-            store=store,
-        )
-        if auto_delay_sec:
-            await asyncio.sleep(auto_delay_sec)
-
-        # 7. Operations prepares action
-        approval, ops_events = self.operations.prepare_action(
-            action_kind="refund_transaction",
-            params={
-                "txn_id": txn_id,
-                "merchant": merchant,
-                "amount_paise": amount_paise,
-                "reason": "Customer dispute: unauthorized server debit spike",
-            },
-            risk_assessment=risk_res,
-            task=task,
-        )
-        await self.emit_all(ops_events, store=store)
-
-        if approval:
-            # Task pauses waiting for human manager
-            task.status = TaskStatus.WAITING_APPROVAL
-            task.current_step = f"Waiting for Human Manager approval on ₹{amount_paise / 100:,.0f} refund"
-            store.save_approval(approval)
+        if store:
             store.save_agent_task(task)
-            return {
-                "workflow_id": workflow_id,
-                "task_id": task.id,
-                "status": "WAITING_APPROVAL",
-                "approval_id": approval.id,
-                "risk_score": risk_res.get("risk_score"),
-                "risk_level": risk_res.get("risk_level"),
-                "task": task.to_dict(),
-            }
 
-        # Autonomous case (if <= ₹10k and low risk)
-        exec_res, exec_events = self.operations.execute_action(
-            action_kind="refund_transaction",
-            params={"txn_id": txn_id, "amount_paise": amount_paise},
-            store=store,
+        # -------------------------------------------------------------
+        # Step 1: Negotiation Agent becomes active
+        # -------------------------------------------------------------
+        _, evs = self.negotiation.receive_offer(
+            buyer_id=buyer_id,
+            items_summary=f"{quantity}x {product_name}",
+            offered_total_paise=total_offered_paise,
             task=task,
         )
-        await self.emit_all(exec_events, store=store)
+        await self.emit_all(evs, store=store)
+        await asyncio.sleep(auto_delay_sec)
+
+        # -------------------------------------------------------------
+        # Step 2: Delegate to Inventory Agent to check stock
+        # -------------------------------------------------------------
+        await self.delegate_task(
+            from_agent=AgentId.NEGOTIATION,
+            to_agent=AgentId.INVENTORY,
+            task=task,
+            reason=f"Verify warehouse availability for {quantity} units of {product_name}",
+            speech_bubble="Requesting stock verification from Inventory Agent...",
+            store=store,
+        )
+        await asyncio.sleep(auto_delay_sec)
+
+        _, inv_evs = self.inventory.check_availability(
+            items=[{"product_id": "laptop-pro-1", "name": product_name, "quantity": quantity}],
+            task=task,
+        )
+        await self.emit_all(inv_evs, store=store)
+        await asyncio.sleep(auto_delay_sec)
+
+        # -------------------------------------------------------------
+        # Step 3: Delegate to Pricing Agent to evaluate profitability
+        # -------------------------------------------------------------
+        await self.delegate_task(
+            from_agent=AgentId.INVENTORY,
+            to_agent=AgentId.PRICING,
+            task=task,
+            reason=f"Calculate profitability: offered ₹{offered_unit_paise/100:,.0f} vs floor ₹{floor_unit_paise/100:,.0f}",
+            speech_bubble="Stock confirmed. Routing to Pricing Agent for margin calculation...",
+            store=store,
+        )
+        await asyncio.sleep(auto_delay_sec)
+
+        _, price_evs = self.pricing.evaluate_pricing(
+            cost_paise=cost_unit_paise * quantity,
+            base_paise=base_unit_paise * quantity,
+            offered_paise=total_offered_paise,
+            floor_paise=total_floor_paise,
+            task=task,
+        )
+        await self.emit_all(price_evs, store=store)
+        await asyncio.sleep(auto_delay_sec)
+
+        # -------------------------------------------------------------
+        # Step 4: Security Agent validates the request
+        # -------------------------------------------------------------
+        await self.delegate_task(
+            from_agent=AgentId.PRICING,
+            to_agent=AgentId.SECURITY,
+            task=task,
+            reason="Validate buyer request for prompt injection and policy compliance",
+            speech_bubble="Checking security rules and business policy constraints...",
+            store=store,
+        )
+        await asyncio.sleep(auto_delay_sec)
+
+        _, sec_evs = self.security.validate_safety(
+            buyer_message=f"We need {quantity} units of {product_name} at ₹{offered_unit_paise/100:,.0f}. Please confirm immediately.",
+            task=task,
+        )
+        await self.emit_all(sec_evs, store=store)
+        await asyncio.sleep(auto_delay_sec)
+
+        # -------------------------------------------------------------
+        # Step 5: Negotiation Agent sends counteroffer
+        # -------------------------------------------------------------
+        await self.delegate_task(
+            from_agent=AgentId.SECURITY,
+            to_agent=AgentId.NEGOTIATION,
+            task=task,
+            reason=f"Terms cleared. Propose counteroffer of ₹{counter_unit_paise/100:,.0f}/unit (₹{total_counter_paise/100:,.0f} total).",
+            speech_bubble="Generating policy-compliant counteroffer...",
+            store=store,
+        )
+        await asyncio.sleep(auto_delay_sec)
+
+        _, counter_evs = self.negotiation.formulate_counteroffer(
+            counter_total_paise=total_counter_paise,
+            reason=f"We can offer a volume-discounted price of ₹{counter_unit_paise/100:,.0f}/unit for {quantity} units.",
+            task=task,
+        )
+        await self.emit_all(counter_evs, store=store)
+        await asyncio.sleep(auto_delay_sec)
+
+        # -------------------------------------------------------------
+        # Step 6: Analytics Agent updates metrics
+        # -------------------------------------------------------------
+        await self.delegate_task(
+            from_agent=AgentId.NEGOTIATION,
+            to_agent=AgentId.ANALYTICS,
+            task=task,
+            reason="Log negotiation round outcomes, discount variance, and deal probability",
+            speech_bubble="Handing off to Analytics Agent for metrics logging...",
+            store=store,
+        )
+        await asyncio.sleep(auto_delay_sec)
+
+        profit_paise = total_counter_paise - (cost_unit_paise * quantity)
+        _, analytics_evs = self.analytics.record_metrics(
+            round_num=1,
+            status="COUNTEROFFER",
+            profit_paise=profit_paise,
+            task=task,
+        )
+        await self.emit_all(analytics_evs, store=store)
+
         task.status = TaskStatus.COMPLETED
+        task.current_step = "Completed: Counteroffer dispatched and metrics recorded"
         task.completed_at = utc_now_iso()
-        task.result = exec_res
-        store.save_agent_task(task)
+        if store:
+            store.save_agent_task(task)
 
-        workflow.status = "completed"
-        workflow.completed_at = utc_now_iso()
-        store.save_workflow(workflow)
+        wf.status = "completed"
+        wf.completed_at = utc_now_iso()
+        if store:
+            store.save_workflow(wf)
 
-        return {
-            "workflow_id": workflow_id,
-            "task_id": task.id,
-            "status": "COMPLETED",
-            "task": task.to_dict(),
-        }
+        return wf
 
     async def handle_approval_decision(
         self,
+        *,
         approval_id: str,
-        decision: str,  # "approve" | "reject" | "takeover"
-        notes: str,
-        store: Any,
+        decision: str,
+        notes: str = "",
+        store: Any = None,
     ) -> dict[str, Any]:
-        """Applies human manager decision to a pending approval."""
+        """Handles human manager decision on high-value escalations."""
+        if not store:
+            raise ValueError("Store required")
         approval = store.get_approval(approval_id)
         if not approval:
             raise ValueError(f"Approval {approval_id} not found")
 
-        task = store.get_agent_task(approval.task_id)
-        if not task:
-            raise ValueError(f"Task {approval.task_id} not found")
-
-        decision_events = self.manager.decide_approval(approval, decision, notes)
-        await self.emit_all(decision_events, store=store)
+        approval.status = "approved" if decision == "approve" else ("rejected" if decision == "reject" else "taken_over")
+        approval.decided_at = utc_now_iso()
+        approval.decided_by = "Human Operator"
+        approval.decision_notes = notes
         store.save_approval(approval)
 
-        if decision == "approve":
-            # Operations Agent executes the approved action
-            task.current_step = "Executing approved operation"
-            exec_res, exec_events = self.operations.execute_action(
-                action_kind=approval.action_kind,
-                params=approval.params,
-                store=store,
-                task=task,
-            )
-            await self.emit_all(exec_events, store=store)
-
-            # Notify Support Agent to close customer loop
-            support_close = self.support.create_event(
-                EventType.TASK_COMPLETED,
-                f"Customer {task.context.get('customer_id', 'user')} notified: refund of ₹{approval.amount_paise / 100:,.2f} processed successfully.",
-                task_id=task.id,
-                workflow_id=task.workflow_id,
-                speech_bubble="Customer notified & ticket closed!",
-                metadata={"notified": True, "amount_paise": approval.amount_paise},
-            )
-            await self.bus.publish(support_close, store=store)
-
-            task.status = TaskStatus.COMPLETED
-            task.completed_at = utc_now_iso()
-            task.result = exec_res
-            store.save_agent_task(task)
-
-            # Complete workflow
-            workflow = store.get_workflow(task.workflow_id)
-            if workflow:
-                workflow.status = "completed"
-                workflow.completed_at = utc_now_iso()
-                store.save_workflow(workflow)
-
-        elif decision == "reject":
-            task.status = TaskStatus.FAILED
-            task.completed_at = utc_now_iso()
-            task.error = f"Rejected by Human Manager: {notes}"
-            store.save_agent_task(task)
-
-            reject_event = self.support.create_event(
-                EventType.AGENT_MESSAGE,
-                f"Customer informed: claim could not be processed based on manager review ({notes}).",
-                task_id=task.id,
-                workflow_id=task.workflow_id,
-                speech_bubble="Dispute rejected per policy.",
-                metadata={"rejected": True, "notes": notes},
-            )
-            await self.bus.publish(reject_event, store=store)
-
-        elif decision == "takeover":
-            task.status = TaskStatus.TAKEN_OVER
-            task.current_step = "Task locked to Human Manager"
-            store.save_agent_task(task)
-
-        return {
-            "approval_id": approval_id,
-            "decision": decision,
-            "task_status": task.status.value,
-        }
+        event_type = EventType.APPROVAL_GRANTED if decision == "approve" else EventType.APPROVAL_REJECTED
+        event = AgentEvent(
+            id=_new_id(),
+            timestamp=utc_now_iso(),
+            agent_id=AgentId.SECURITY,
+            type=event_type,
+            message=f"Human operator {decision.upper()} approval '{approval.action_kind}': {notes}",
+            task_id=approval.task_id,
+            workflow_id=approval.workflow_id,
+            speech_bubble=f"Approval status updated: {decision.upper()}",
+            metadata={"approval_id": approval_id, "decision": decision},
+        )
+        await self.bus.publish(event, store=store)
+        return {"status": approval.status, "approval_id": approval_id}

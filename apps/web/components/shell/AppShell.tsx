@@ -9,6 +9,13 @@ import { ThemeToggle } from "./ThemeToggle";
 // Skyscraper Floors Definition for Autonomous Commerce Platform
 const REAL_BUILDING_FLOORS = [
   {
+    floorNum: "CHAL 1",
+    name: "ANTICIPATORY COMMERCE",
+    sub: "Partial Stream & Early Commit",
+    href: "/anticipate",
+    isLive: true,
+  },
+  {
     floorNum: "FLR 09",
     name: "EXECUTIVE GOVERNANCE",
     sub: "Human Approvals & Overrides",
@@ -53,7 +60,7 @@ const REAL_BUILDING_FLOORS = [
   },
   {
     floorNum: "FLR 02",
-    name: "LIVE NEGOTIATIONS",
+    name: "ACTIVE NEGOTIATIONS",
     sub: "Active Machine-to-Machine Deals",
     href: "/negotiations",
     isLive: true,
@@ -112,8 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* Antenna Mast with Warning Beacon */}
               <div className="flex items-center justify-center gap-1 mb-1.5">
                 <div className="h-4 w-0.5 bg-zinc-600 relative">
-                  <span className="absolute -top-1 -left-1 h-2.5 w-2.5 rounded-full bg-red-500 animate-ping opacity-75" />
-                  <span className="absolute -top-0.5 -left-0.5 h-1.5 w-1.5 bg-red-500" />
+                  <span className="absolute -top-0.5 -left-0.5 h-1.5 w-1.5 rounded-full bg-red-500" />
                 </div>
                 <div className="h-2 w-0.5 bg-zinc-700 ml-4" />
                 <div className="h-3 w-0.5 bg-zinc-700 mr-4" />
@@ -126,14 +132,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span>/|\</span>
               </div>
 
-              {/* SINGLE ROOFTOP BILLBOARD: "NegotiAgent" */}
+              {/* SINGLE ROOFTOP BILLBOARD: "PixelCrew" */}
               <Link href="/" className="block group mt-0.5">
-                <div className="border-4 border-[#00ff66] bg-[#051109] px-4 py-2 shadow-[0_0_15px_rgba(0,255,102,0.4),3px_3px_0px_#000] group-hover:border-[#00f0ff] group-hover:shadow-[0_0_20px_rgba(0,240,255,0.6)] transition-all">
-                  <h1 className="text-base font-bold tracking-wider text-[#00ff66] group-hover:text-[#00f0ff] transition-colors drop-shadow-[0_0_8px_#00ff66]">
-                    NegotiAgent
+                <div className="border border-slate-700 bg-slate-900 px-4 py-2 shadow-md rounded group-hover:border-blue-500 transition-all">
+                  <h1 className="text-base font-bold tracking-wider text-slate-100 group-hover:text-blue-400 transition-colors">
+                    PixelCrew
                   </h1>
-                  <span className="block text-[0.45rem] font-mono tracking-widest text-emerald-400 opacity-80 uppercase">
-                    AgentX · Selling to Machines
+                  <span className="block text-[0.45rem] font-mono tracking-widest text-slate-400 uppercase">
+                    Autonomous AI Operations
                   </span>
                 </div>
               </Link>
@@ -149,10 +155,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* 2. ELEVATOR SHAFT STATUS LINE */}
             <div className="border-b-2 border-zinc-800 bg-[#060a12] px-3 py-1 flex items-center justify-between text-[0.48rem] font-bold text-zinc-400">
               <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 bg-[#00f0ff] animate-pulse" />
+                <span className="h-1.5 w-1.5 bg-blue-400 rounded-full" />
                 <span>ELEVATOR:</span>
               </span>
-              <span className="text-[#00ff66]">
+              <span className="text-slate-300">
                 CAB AT {activeFloor.floorNum}
               </span>
             </div>
@@ -179,18 +185,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn(
                       "flex-1 flex flex-col justify-center px-3 py-1.5 transition-all group relative border-l-4",
                       active
-                        ? "border-l-[#00ff66] bg-[#00ff66]/10 text-white shadow-[inset_0_0_12px_rgba(0,255,102,0.15)]"
-                        : "border-l-zinc-800 bg-[#070c14] text-zinc-400 hover:border-l-[#00f0ff] hover:bg-[#00f0ff]/5 hover:text-zinc-200"
+                        ? "border-l-blue-500 bg-blue-500/10 text-white"
+                        : "border-l-zinc-800 bg-[#070c14] text-zinc-400 hover:border-l-blue-400 hover:bg-slate-800/40 hover:text-zinc-200"
                     )}
                   >
-                    {/* Upper row: Floor designation + Live indicator */}
+                    {/* Upper row: Floor designation + Status indicator */}
                     <div className="flex items-center justify-between mb-0.5 text-[0.52rem] font-bold">
                       <div className="flex items-center gap-2">
                         <span
                           className={cn(
                             "px-1 py-0.2 border text-[0.46rem]",
                             active
-                              ? "border-[#00ff66] bg-[#00ff66] text-black font-bold"
+                              ? "border-blue-500 bg-blue-600 text-white font-bold"
                               : "border-zinc-700 bg-zinc-900 text-zinc-300"
                           )}
                         >
@@ -202,8 +208,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
 
                       {floor.isLive && (
-                        <span className="border border-[#00ff66] bg-[#00ff66]/20 px-1 py-0.2 text-[0.42rem] font-bold text-[#00ff66] animate-pulse">
-                          LIVE
+                        <span className="border border-emerald-500/40 bg-emerald-500/10 px-1 py-0.2 text-[0.42rem] font-bold text-emerald-400 rounded">
+                          ACTIVE
                         </span>
                       )}
                     </div>
@@ -221,8 +227,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             "h-2.5 w-2 border border-black",
                             isWindowLit1
                               ? active
-                                ? "bg-[#00ff66] shadow-[0_0_6px_#00ff66]"
-                                : "bg-[#fef08a]"
+                                ? "bg-blue-400"
+                                : "bg-slate-400"
                               : "bg-[#0f172a]"
                           )}
                         />
@@ -231,8 +237,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             "h-2.5 w-2 border border-black",
                             isWindowLit2
                               ? active
-                                ? "bg-[#00f0ff] shadow-[0_0_6px_#00f0ff]"
-                                : "bg-[#fef08a]"
+                                ? "bg-blue-400"
+                                : "bg-slate-400"
                               : "bg-[#0f172a]"
                           )}
                         />
@@ -241,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             "h-2.5 w-2 border border-black",
                             isWindowLit3
                               ? active
-                                ? "bg-[#00ff66] shadow-[0_0_6px_#00ff66]"
+                                ? "bg-blue-400"
                                 : "bg-[#0f172a]"
                               : "bg-[#0f172a]"
                           )}
@@ -251,8 +257,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             "h-2.5 w-2 border border-black",
                             isWindowLit4
                               ? active
-                                ? "bg-[#fef08a] shadow-[0_0_6px_#fef08a]"
-                                : "bg-[#fef08a]"
+                                ? "bg-blue-400"
+                                : "bg-slate-400"
                               : "bg-[#0f172a]"
                           )}
                         />

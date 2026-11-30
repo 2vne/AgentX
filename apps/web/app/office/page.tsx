@@ -12,7 +12,7 @@ import { AgentId } from "@/components/pixelcrew/PixelCharacter";
 export default function PixelOfficePage() {
   const [agents, setAgents] = useState<AgentDisplayState[]>([]);
   const [events, setEvents] = useState<AgentEventItem[]>([]);
-  const [selectedAgentId, setSelectedAgentId] = useState<AgentId | null>("finance");
+  const [selectedAgentId, setSelectedAgentId] = useState<AgentId | null>("negotiation");
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [isDemoRunning, setIsDemoRunning] = useState<boolean>(false);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
@@ -41,9 +41,9 @@ export default function PixelOfficePage() {
   useEffect(() => {
     loadData();
 
-    // 2. Real-Time SSE Subscription
-    const sseUrl = `${API_BASE}/api/pixelcrew/events/stream`;
-    const es = new EventSource(sseUrl);
+    // 2. Real-Time Stream Subscription
+    const eventStreamUrl = `${API_BASE}/api/pixelcrew/events/stream`;
+    const es = new EventSource(eventStreamUrl);
     eventSourceRef.current = es;
 
     es.onopen = () => {
@@ -59,7 +59,7 @@ export default function PixelOfficePage() {
         const newEvent: AgentEventItem = JSON.parse(e.data);
         setEvents((prev) => [newEvent, ...prev.slice(0, 49)]);
 
-        // Update corresponding agent's live visual state
+        // Update corresponding agent's visual state
         setAgents((prevAgents) =>
           prevAgents.map((agent) => {
             if (agent.id === newEvent.agent_id) {
@@ -91,13 +91,13 @@ export default function PixelOfficePage() {
 
         if (newEvent.type === "approval_required") {
           setPendingApprovalsCount((c) => c + 1);
-          setActionNotice("🚨 Human Approval Required! Check Approvals Center.");
+          setActionNotice("Review required for high-variance transaction.");
         } else if (newEvent.type === "approval_granted") {
           setPendingApprovalsCount((c) => Math.max(0, c - 1));
-          setActionNotice("✓ Action approved by Human Manager.");
+          setActionNotice("Action confirmed by policy review.");
         }
       } catch (err) {
-        console.error("Failed to parse SSE event:", err);
+        console.error("Failed to parse event stream data:", err);
       }
     });
 
@@ -110,17 +110,19 @@ export default function PixelOfficePage() {
     };
   }, []);
 
-  // 3. Trigger Canonical Demo Scenario
+  // 3. Trigger Canonical Demo Scenario (10 Laptops at ₹40,000 negotiation)
   const handleStartDemo = async () => {
     setIsDemoRunning(true);
-    setActionNotice("Starting autonomous multi-agent dispute investigation...");
+    setActionNotice("Starting autonomous multi-agent selling demonstration (10 Laptops @ ₹40,000)...");
     try {
       await api.post("/api/pixelcrew/demo/start", {
-        amount_paise: 2500000, // ₹25,000
-        merchant: "CloudTech AWS Mumbai",
+        buyer_id: "agent_buyer_techcorp",
+        product_name: "Enterprise Laptop Pro",
+        quantity: 10,
+        offered_unit_paise: 4000000, // ₹40,000
         step_delay: 0.8,
       });
-      setTimeout(() => setIsDemoRunning(false), 3000);
+      setTimeout(() => setIsDemoRunning(false), 4500);
     } catch (err) {
       console.error("Demo failed to start:", err);
       setIsDemoRunning(false);
@@ -132,7 +134,7 @@ export default function PixelOfficePage() {
   const handleResetFloor = async () => {
     try {
       await api.post("/api/pixelcrew/reset");
-      setActionNotice("PixelCrew floor reset to idle.");
+      setActionNotice("Operations Floor reset to idle.");
       loadData();
     } catch (err) {
       console.error("Failed to reset:", err);
@@ -143,23 +145,22 @@ export default function PixelOfficePage() {
 
   return (
     <main id="main" className="flex-1 p-3 md:p-5 space-y-4 max-w-[125rem] mx-auto select-none">
-      {/* Top HUD Banner with Pixel Box styling */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-2 border-[#00f0ff] bg-[#070d14] p-3.5 shadow-[4px_4px_0px_#000000,0_0_15px_rgba(0,240,255,0.15)]">
+      {/* Top HUD Banner */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border border-slate-700/80 bg-slate-900 p-4 shadow-md rounded-lg">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-lg">🏢</span>
-            <h1 className="text-sm md:text-base font-bold tracking-tight text-[#e6f8f0]">
-              PIXELCREW HQ
+            <h1 className="text-sm md:text-base font-semibold tracking-tight text-slate-100">
+              OPERATIONS FLOOR
             </h1>
-            <span className="border border-[#00ff66] bg-[#00ff66]/15 px-2 py-0.5 text-[0.55rem] font-bold text-[#00ff66] pixel-font shadow-[0_0_8px_rgba(0,255,102,0.3)]">
-              {isConnected ? "● SSE LIVE" : "○ RECONNECTING"}
+            <span className="border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[0.6rem] font-medium text-emerald-400 rounded">
+              {isConnected ? "CONNECTED" : "CONNECTING"}
             </span>
-            <span className="hidden sm:inline border border-[#ff007f] bg-[#ff007f]/15 px-1.5 py-0.5 text-[0.48rem] font-bold text-[#ff007f]">
-              PAYTM HACKATHON 2026
+            <span className="hidden sm:inline border border-slate-700 bg-slate-800 px-2 py-0.5 text-[0.6rem] font-medium text-slate-300 rounded">
+              PIXELCREW VIRTUAL OFFICE
             </span>
           </div>
-          <p className="mt-1 text-[0.55rem] text-zinc-400 pixel-font leading-relaxed">
-            Multi-agent financial floor: <span className="text-[#00f0ff]">Understand → Decide → Delegate → Act → Verify → Escalate</span>
+          <p className="mt-1 text-xs text-slate-400 leading-relaxed">
+            Autonomous Selling Team: <span className="text-blue-400">Negotiation</span> (Customer Interaction) • <span className="text-emerald-400">Pricing</span> (Pricing Decisions) • <span className="text-amber-400">Inventory</span> (Stock Management) • <span className="text-red-400">Security</span> (Protection) • <span className="text-purple-400">Analytics</span> (Performance Monitoring)
           </p>
         </div>
 
@@ -168,37 +169,35 @@ export default function PixelOfficePage() {
           {pendingApprovalsCount > 0 && (
             <Link
               href="/approvals"
-              className="flex items-center gap-2 border-2 border-black bg-[#ffe600] px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_#000] hover:bg-[#ffff33] transition-all pixel-font"
+              className="flex items-center gap-2 border border-amber-600 bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 rounded hover:bg-amber-500/30 transition-colors"
             >
-              <span>🚨</span>
-              <span>{pendingApprovalsCount} Approval Needed</span>
+              <span>{pendingApprovalsCount} Review Needed</span>
             </Link>
           )}
 
           <button
             onClick={handleStartDemo}
             disabled={isDemoRunning}
-            className="flex items-center gap-2 border-2 border-[#00ff66] bg-[#00ff66] px-4 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_#000000,0_0_10px_rgba(0,255,102,0.4)] hover:bg-[#33ff88] transition-all disabled:opacity-50 pixel-font"
+            className="flex items-center gap-2 border border-blue-600 bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white rounded hover:bg-blue-500 transition-colors disabled:opacity-50"
           >
-            <span>▶</span>
-            <span>{isDemoRunning ? "RUNNING..." : "START DEMO SCENARIO"}</span>
+            <span>{isDemoRunning ? "RUNNING SIMULATION..." : "DEMO: 10 LAPTOPS INQUIRY"}</span>
           </button>
 
           <button
             onClick={handleResetFloor}
-            className="border-2 border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:border-zinc-500 shadow-[2px_2px_0px_#000] pixel-font transition-colors"
+            className="border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 rounded transition-colors"
           >
-            ↺ RESET FLOOR
+            RESET FLOOR
           </button>
         </div>
       </div>
 
       {/* Action Notification Alert (if any) */}
       {actionNotice && (
-        <div className="flex items-center justify-between border-2 border-[#00f0ff] bg-[#06121a] px-4 py-2 text-xs text-[#00f0ff] shadow-[2px_2px_0px_#000] pixel-font">
+        <div className="flex items-center justify-between border border-blue-500/40 bg-blue-950/40 px-4 py-2 text-xs text-blue-300 rounded">
           <span>{actionNotice}</span>
-          <button onClick={() => setActionNotice(null)} className="text-zinc-400 hover:text-white font-bold ml-2">
-            ✕
+          <button onClick={() => setActionNotice(null)} className="text-slate-400 hover:text-white font-bold ml-2">
+            Close
           </button>
         </div>
       )}
@@ -217,21 +216,21 @@ export default function PixelOfficePage() {
 
           {/* Quick Metrics Bar Under Canvas */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="border-2 border-zinc-800 bg-[#090f17] p-3 shadow-[2px_2px_0px_#000]">
-              <span className="text-[0.6rem] text-zinc-500 uppercase pixel-font block">Active Team</span>
-              <span className="text-base font-bold text-[#e6f8f0] pixel-font">6 Teammates</span>
+            <div className="border border-slate-800 bg-slate-900/90 p-3 rounded-lg shadow-sm">
+              <span className="text-[0.62rem] text-slate-400 uppercase block font-medium">Autonomous Workforce</span>
+              <span className="text-base font-semibold text-slate-100">5 Specialized Agents</span>
             </div>
-            <div className="border-2 border-zinc-800 bg-[#090f17] p-3 shadow-[2px_2px_0px_#000]">
-              <span className="text-[0.6rem] text-zinc-500 uppercase pixel-font block">Autonomous Cap</span>
-              <span className="text-base font-bold text-[#00ff66] pixel-font">₹10,000 / op</span>
+            <div className="border border-slate-800 bg-slate-900/90 p-3 rounded-lg shadow-sm">
+              <span className="text-[0.62rem] text-slate-400 uppercase block font-medium">Maximum Cutoff</span>
+              <span className="text-base font-semibold text-emerald-400">10 Rounds Strict</span>
             </div>
-            <div className="border-2 border-zinc-800 bg-[#090f17] p-3 shadow-[2px_2px_0px_#000]">
-              <span className="text-[0.6rem] text-zinc-500 uppercase pixel-font block">Ledger Grounding</span>
-              <span className="text-base font-bold text-[#00f0ff] pixel-font">Pure Engine</span>
+            <div className="border border-slate-800 bg-slate-900/90 p-3 rounded-lg shadow-sm">
+              <span className="text-[0.62rem] text-slate-400 uppercase block font-medium">Pricing Grounding</span>
+              <span className="text-base font-semibold text-blue-400">Deterministic Engine</span>
             </div>
-            <div className="border-2 border-zinc-800 bg-[#090f17] p-3 shadow-[2px_2px_0px_#000]">
-              <span className="text-[0.6rem] text-zinc-500 uppercase pixel-font block">Pending Review</span>
-              <span className="text-base font-bold text-[#ffe600] pixel-font">{pendingApprovalsCount} Actions</span>
+            <div className="border border-slate-800 bg-slate-900/90 p-3 rounded-lg shadow-sm">
+              <span className="text-[0.62rem] text-slate-400 uppercase block font-medium">Adversarial Defense</span>
+              <span className="text-base font-semibold text-amber-400">Active Shield</span>
             </div>
           </div>
 
@@ -244,29 +243,29 @@ export default function PixelOfficePage() {
           )}
         </div>
 
-        {/* Right: System Roster & Live Feed Tabs (4 Cols) */}
+        {/* Right: System Roster & Activity Feed Tabs (4 Cols) */}
         <div className="lg:col-span-4 space-y-4">
           {/* Tab Switcher */}
-          <div className="flex items-center gap-1 border-b-2 border-zinc-800 pb-1">
+          <div className="flex items-center gap-1 border-b border-slate-800 pb-1">
             <button
               onClick={() => setActiveRightTab("roster")}
-              className={`flex-1 py-1.5 text-xs font-bold pixel-font border-2 transition-all ${
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-t transition-colors ${
                 activeRightTab === "roster"
-                  ? "border-[#00ff66] bg-[#00ff66] text-black shadow-[2px_2px_0px_#000]"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                  ? "border-b-2 border-blue-500 bg-slate-800/80 text-blue-400 font-medium"
+                  : "bg-slate-900/50 text-slate-400 hover:text-slate-200"
               }`}
             >
               SYSTEM ROSTER
             </button>
             <button
               onClick={() => setActiveRightTab("activity")}
-              className={`flex-1 py-1.5 text-xs font-bold pixel-font border-2 transition-all ${
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-t transition-colors ${
                 activeRightTab === "activity"
-                  ? "border-[#00f0ff] bg-[#00f0ff] text-black shadow-[2px_2px_0px_#000]"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                  ? "border-b-2 border-blue-500 bg-slate-800/80 text-blue-400 font-medium"
+                  : "bg-slate-900/50 text-slate-400 hover:text-slate-200"
               }`}
             >
-              LIVE FEED
+              ACTIVITY FEED
             </button>
           </div>
 

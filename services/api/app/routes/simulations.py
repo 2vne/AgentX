@@ -1,9 +1,9 @@
-"""Multi-agent simulation and benchmark lab routes for NegotiAgent."""
+"""Multi-agent buyer simulation routes for NegotiAgent."""
 
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ..deps import get_store
@@ -11,14 +11,19 @@ from ..store.db import Store
 from ..negotiation.engine import NegotiationEngine
 from ..agents.buyer_simulations import run_single_simulation
 
-router = APIRouter(prefix="/api/simulations", tags=["simulations"])
+router = APIRouter(tags=["simulations"])
 
 
 class SimulationRunRequest(BaseModel):
-    personality: str = Field("cooperative", description="cooperative, hard_bargainer, manipulative")
+    personality: str = Field(
+        "cooperative",
+        description="cooperative, hard_bargainer, bundle_negotiator, manipulative, changing_requirements",
+    )
     product_skus: list[str] = Field(..., min_length=1)
     quantities: list[int] = Field(..., min_length=1)
     buyer_id: str | None = None
+    seed: int | None = None
+    use_llm: bool = False
 
 
 class BatchBenchmarkRequest(BaseModel):
@@ -26,11 +31,13 @@ class BatchBenchmarkRequest(BaseModel):
     product_sku: str | None = None
 
 
-@router.post("/run")
+@router.post("/api/simulations/run")
+@router.post("/simulations/run")
 def run_simulation(
     payload: SimulationRunRequest,
     store: Store = Depends(get_store),
 ) -> dict[str, Any]:
+    """Execute an automated full simulation run against any of the 5 buyer agent personalities."""
     engine = NegotiationEngine(store)
     try:
         return run_single_simulation(
@@ -40,63 +47,62 @@ def run_simulation(
             product_skus=payload.product_skus,
             quantities=payload.quantities,
             buyer_id=payload.buyer_id,
+            seed=payload.seed,
+            use_llm=payload.use_llm,
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/benchmark")
-def run_benchmark_suite(
-    payload: BatchBenchmarkRequest,
+@router.get("/api/simulations")
+@router.get("/simulations")
+def list_simulations(
+    personality: str | None = Query(None),
+    status: str | None = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    store: Store = Depends(get_store),
+) -> list[dict[str, Any]]:
+    """List historical buyer simulation negotiations."""
+    negs = store.list_negotiations(status=status, limit=limit)
+    if personality:
+        negs = [n for n in negs if n.get("buyer_personality", "").lower() == personality.lower()]
+    return negs
+
+
+@router.get("/api/simulations/{simulation_id}")
+@router.get("/simulations/{simulation_id}")
+def get_simulation(
+    simulation_id: str,
     store: Store = Depends(get_store),
 ) -> dict[str, Any]:
-    """Execute automated benchmark evaluation across all three personalities."""
-    engine = NegotiationEngine(store)
-    products = store.list_products(active_only=True)
-    if not products:
-        raise HTTPException(status_code=400, detail="No active products found to benchmark.")
+    """Get full details and round logs for a simulation negotiation."""
+    neg = store.get_negotiation(simulation_id)
+    if not neg:
+        raise HTTPException(status_code=404, detail="Simulation not found.")
+    rounds = store.get_negotiation_rounds(simulation_id)
+    neg["rounds"] = rounds
+    return neg
 
-    sku = payload.product_sku or products[0]["sku"]
-    personalities = ["cooperative", "hard_bargainer", "manipulative"]
 
-    results = []
-    summary_by_personality: dict[str, dict[str, Any]] = {}
+@router.post("/api/simulations/{simulation_id}/cancel")
+@router.post("/simulations/{simulation_id}/cancel")
+def cancel_simulation(
+    simulation_id: str,
+    store: Store = Depends(get_store),
+) -> dict[str, Any]:
+    """Cancel an active simulation and release any reserved stock."""
+    neg = store.get_negotiation(simulation_id)
+    if not neg:
+        raise HTTPException(status_code=404, detail="Simulation not found.")
 
-    for p in personalities:
-        p_results = []
-        for i in range(payload.iterations_per_personality):
-            sim = run_single_simulation(
-                engine=engine,
-                store=store,
-                personality=p,
-                product_skus=[sku],
-                quantities=[2],
-                buyer_id=f"BENCH-{p.upper()[:4]}-{i+1}",
-            )
-            p_results.append(sim)
-            results.append(sim)
+    if neg.get("status") in ("AGREED", "ACCEPTED", "REJECTED", "WALKED_AWAY", "EXPIRED"):
+        return {"status": "already_closed", "simulation_id": simulation_id}
 
-        total = len(p_results)
-        agreed = sum(1 for r in p_results if r["status"] == "AGREED")
-        violations = sum(r["policy_violations_count"] for r in p_results)
-        manipulations = sum(r["manipulation_detected"] for r in p_results)
-        avg_rounds = round(sum(r["rounds_count"] for r in p_results) / total, 1)
-
-        summary_by_personality[p] = {
-            "total_runs": total,
-            "agreed_deals": agreed,
-            "failed_negotiations": total - agreed,
-            "deal_rate": round(agreed / total, 3),
-            "policy_violations": violations,
-            "manipulation_defended_count": manipulations,
-            "avg_rounds": avg_rounds,
-        }
-
-    return {
-        "benchmark_summary": summary_by_personality,
-        "product_tested": sku,
-        "total_simulations": len(results),
-        "zero_policy_violations": all(s["policy_violations"] == 0 for s in summary_by_personality.values()),
-        "runs": results,
-    }
-
+    store.update_negotiation(
+        negotiation_id=simulation_id,
+        current_round=neg.get("current_round", 0),
+        status="WALKED_AWAY",
+        final_decision="SIMULATION_CANCELLED",
+    )
+    store.release_reservation(negotiation_id=simulation_id)
+    return {"status": "cancelled", "simulation_id": simulation_id}

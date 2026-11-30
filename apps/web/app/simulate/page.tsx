@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { GlassPanel, SectionHeading } from "@/components/ui/Glass";
 import { useApi } from "@/lib/useApi";
+import { getApiBase } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
 interface BenchmarkSummaryItem {
@@ -53,7 +54,7 @@ export default function SimulationLabPage() {
     setIsRunning(true);
     setSingleResult(null);
     try {
-      const res = await fetch("http://localhost:8001/api/simulations/run", {
+      const res = await fetch(`${getApiBase()}/api/simulations/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -75,7 +76,7 @@ export default function SimulationLabPage() {
     setIsBenchmarking(true);
     setBenchmarkResult(null);
     try {
-      const res = await fetch("http://localhost:8001/api/simulations/benchmark", {
+      const res = await fetch(`${getApiBase()}/api/simulations/benchmark`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -153,7 +154,7 @@ export default function SimulationLabPage() {
             disabled={isRunning}
             className="w-full rounded-lg bg-emerald-600 p-2.5 font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
           >
-            {isRunning ? "Simulating Rounds…" : "▶ Run Single Simulation"}
+            {isRunning ? "Simulating Rounds…" : "Run Single Simulation"}
           </button>
 
           {/* Single Result Summary */}
@@ -188,11 +189,11 @@ export default function SimulationLabPage() {
 
         {/* Batch Benchmark Suite */}
         <GlassPanel className="p-6 space-y-4 font-mono text-xs">
-          <SectionHeading hint="Full challenge test matrix">
-            AgentX Automated Benchmark Suite
+          <SectionHeading hint="Autonomous negotiation test matrix">
+            Automated Benchmark Suite
           </SectionHeading>
           <p className="text-zinc-400 text-[0.7rem]">
-            Executes 9 automated negotiations (3 against Cooperative, 3 against Hard Bargainer, 3 against Manipulative) and computes official challenge metrics.
+            Executes 9 automated negotiations (3 against Cooperative, 3 against Hard Bargainer, 3 against Manipulative) and computes official benchmark metrics.
           </p>
 
           <button
@@ -200,7 +201,7 @@ export default function SimulationLabPage() {
             disabled={isBenchmarking}
             className="w-full rounded-lg bg-cyan-600 p-2.5 font-bold text-white hover:bg-cyan-500 disabled:opacity-50 shadow-[0_0_15px_rgba(6,182,212,0.3)]"
           >
-            {isBenchmarking ? "Running Benchmark Matrix…" : "⚡ Execute Full Benchmark Suite"}
+            {isBenchmarking ? "Running Benchmark Matrix…" : "Execute Full Benchmark Suite"}
           </button>
 
           {/* Benchmark Scorecard */}
@@ -208,7 +209,7 @@ export default function SimulationLabPage() {
             <div className="space-y-3 mt-4">
               <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-3 text-emerald-300 font-bold flex items-center justify-between">
                 <span>Zero Policy Violations Gate:</span>
-                <span>{benchmarkResult.zero_policy_violations ? "✓ PASSED (0 Violations)" : "FAILED"}</span>
+                <span>{benchmarkResult.zero_policy_violations ? "PASSED (0 Violations)" : "FAILED"}</span>
               </div>
 
               <div className="space-y-2">

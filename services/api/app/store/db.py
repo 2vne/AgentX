@@ -348,6 +348,66 @@ create table if not exists audit_logs (
 
 create index if not exists ix_audit_event_type on audit_logs(event_type);
 
+create table if not exists reservations (
+  id text primary key,
+  negotiation_id text not null,
+  product_id text not null references products(id) on delete cascade,
+  quantity integer not null,
+  status text not null default 'ACTIVE',
+  expires_at text not null,
+  created_at text not null,
+  updated_at text not null
+);
+
+create index if not exists ix_reservations_product on reservations(product_id, status);
+create index if not exists ix_reservations_neg on reservations(negotiation_id);
+
+create table if not exists fairness_audit_logs (
+  id text primary key,
+  negotiation_id text not null,
+  buyer_id text not null,
+  product_id text not null,
+  quantity integer not null,
+  offered_unit_paise integer not null,
+  counter_unit_paise integer not null,
+  rule_applied text not null,
+  pricing_inputs text not null default '{}',
+  created_at text not null
+);
+
+create index if not exists ix_fairness_product on fairness_audit_logs(product_id);
+
+create table if not exists benchmarks (
+  id text primary key,
+  name text not null,
+  seller_config text not null default 'balanced',
+  iterations integer not null default 3,
+  status text not null default 'COMPLETED',
+  summary_metrics text not null default '{}',
+  created_at text not null
+);
+
+create table if not exists benchmark_runs (
+  id text primary key,
+  benchmark_id text not null references benchmarks(id) on delete cascade,
+  simulation_id text not null,
+  personality text not null,
+  deal_status text not null,
+  rounds integer not null,
+  deal_value_paise integer not null default 0,
+  profit_paise integer not null default 0,
+  margin_pct real not null default 0.0,
+  deadlock_flag integer not null default 0,
+  policy_attempts integer not null default 0,
+  policy_violations integer not null default 0,
+  manipulations_detected integer not null default 0,
+  truthfulness_score real not null default 1.0,
+  created_at text not null
+);
+
+create index if not exists ix_bench_runs_id on benchmark_runs(benchmark_id);
+
+
 """
 
 _USER_TABLES = (
@@ -979,13 +1039,16 @@ class Store:
             return None
         from ..pixelcrew.models import AgentId, AgentTask, TaskPriority, TaskStatus
         d = dict(row)
+        valid_ids = {a.value for a in AgentId}
+        assigned_agent = AgentId(d["assigned_agent"]) if d.get("assigned_agent") in valid_ids else AgentId.NEGOTIATION
+        source_agent = AgentId(d["source_agent"]) if d.get("source_agent") in valid_ids else AgentId.NEGOTIATION
         return AgentTask(
             id=d["id"],
             workflow_id=d["workflow_id"],
             title=d["title"],
             description=d["description"],
-            assigned_agent=AgentId(d["assigned_agent"]),
-            source_agent=AgentId(d["source_agent"]),
+            assigned_agent=assigned_agent,
+            source_agent=source_agent,
             priority=TaskPriority(d["priority"]),
             status=TaskStatus(d["status"]),
             current_step=d.get("current_step", ""),
@@ -1120,11 +1183,13 @@ class Store:
             return None
         from ..pixelcrew.models import AgentApproval, AgentId
         d = dict(row)
+        valid_ids = {a.value for a in AgentId}
+        req_agent = AgentId(d["requested_by_agent"]) if d.get("requested_by_agent") in valid_ids else AgentId.NEGOTIATION
         return AgentApproval(
             id=d["id"],
             task_id=d["task_id"],
             workflow_id=d["workflow_id"],
-            requested_by_agent=AgentId(d["requested_by_agent"]),
+            requested_by_agent=req_agent,
             action_kind=d["action_kind"],
             amount_paise=int(d["amount_paise"]),
             reason=d["reason"],
@@ -1953,4 +2018,321 @@ class Store:
             "rounds_distribution": rounds_distribution,
             "personality_breakdown": personality_breakdown,
         }
+
+    # =========================================================================
+    # NegotiAgent: Stock Reservations & Concurrency
+    # =========================================================================
+
+    def create_reservation(
+        self,
+        negotiation_id: str,
+        product_id: str,
+        quantity: int,
+        duration_seconds: int = 300,
+    ) -> dict[str, Any]:
+        """Atomically create or update an active stock reservation."""
+        if quantity <= 0:
+            raise ValueError("Reservation quantity must be strictly positive.")
+
+        now_dt = datetime.now(timezone.utc)
+        now_str = now_dt.isoformat(timespec="seconds")
+        from datetime import timedelta
+        expires_str = (now_dt + timedelta(seconds=duration_seconds)).isoformat(timespec="seconds")
+
+        # Resolve product real id and check stock
+        product = self.get_product(product_id)
+        if not product:
+            raise ValueError(f"Product '{product_id}' not found.")
+        real_id = product["id"]
+
+        with self.conn:
+            # Expire old reservations first
+            self._expire_stale_reservations_locked(now_str)
+
+            # Check existing reservation for this negotiation + product to prevent duplicate reservations
+            existing = self.conn.execute(
+                """
+                select id, quantity from reservations
+                where negotiation_id = ? and product_id = ? and status = 'ACTIVE' and expires_at > ?
+                """,
+                (negotiation_id, real_id, now_str),
+            ).fetchone()
+
+            current_reserved = self._get_active_reserved_quantity_locked(real_id, now_str)
+            avail = int(product["available_inventory"])
+
+            if existing:
+                # Update existing reservation quantity
+                existing_qty = int(existing["quantity"])
+                additional_needed = quantity - existing_qty
+                if (current_reserved + additional_needed) > avail:
+                    raise ValueError(
+                        f"Cannot expand reservation for '{product['name']}'. "
+                        f"Available: {avail}, Total active reserved: {current_reserved}, Needed: {quantity}"
+                    )
+                self.conn.execute(
+                    """
+                    update reservations set quantity = ?, expires_at = ?, updated_at = ?
+                    where id = ?
+                    """,
+                    (quantity, expires_str, now_str, existing["id"]),
+                )
+                res_id = existing["id"]
+            else:
+                if (current_reserved + quantity) > avail:
+                    raise ValueError(
+                        f"Insufficient unreserved stock for '{product['name']}'. "
+                        f"Available: {avail}, Already reserved: {current_reserved}, Requested: {quantity}"
+                    )
+                res_id = _new_id()
+                self.conn.execute(
+                    """
+                    insert into reservations (
+                        id, negotiation_id, product_id, quantity, status, expires_at, created_at, updated_at
+                    ) values (?, ?, ?, ?, 'ACTIVE', ?, ?, ?)
+                    """,
+                    (res_id, negotiation_id, real_id, quantity, expires_str, now_str, now_str),
+                )
+
+        row = self.conn.execute("select * from reservations where id = ?", (res_id,)).fetchone()
+        return dict(row)
+
+    def _expire_stale_reservations_locked(self, now_str: str) -> int:
+        cur = self.conn.execute(
+            """
+            update reservations set status = 'EXPIRED', updated_at = ?
+            where status = 'ACTIVE' and expires_at <= ?
+            """,
+            (now_str, now_str),
+        )
+        return cur.rowcount
+
+    def expire_stale_reservations(self) -> int:
+        now_str = _now()
+        with self.conn:
+            return self._expire_stale_reservations_locked(now_str)
+
+    def _get_active_reserved_quantity_locked(self, product_id: str, now_str: str) -> int:
+        row = self.conn.execute(
+            """
+            select coalesce(sum(quantity), 0) as reserved
+            from reservations
+            where (product_id = ? or product_id in (select id from products where sku = ?))
+              and status = 'ACTIVE'
+              and expires_at > ?
+            """,
+            (product_id, product_id, now_str),
+        ).fetchone()
+        return int(row["reserved"]) if row else 0
+
+    def get_active_reserved_quantity(self, product_id: str) -> int:
+        now_str = _now()
+        return self._get_active_reserved_quantity_locked(product_id, now_str)
+
+    def get_effective_available_inventory(self, product_id: str) -> int:
+        product = self.get_product(product_id)
+        if not product:
+            return 0
+        total_avail = int(product.get("available_inventory", 0))
+        reserved = self.get_active_reserved_quantity(product["id"])
+        return max(0, total_avail - reserved)
+
+    def release_reservation(
+        self,
+        reservation_id: str | None = None,
+        negotiation_id: str | None = None,
+    ) -> int:
+        now_str = _now()
+        with self.conn:
+            if reservation_id:
+                cur = self.conn.execute(
+                    "update reservations set status = 'RELEASED', updated_at = ? where id = ? and status = 'ACTIVE'",
+                    (now_str, reservation_id),
+                )
+                return cur.rowcount
+            elif negotiation_id:
+                cur = self.conn.execute(
+                    "update reservations set status = 'RELEASED', updated_at = ? where negotiation_id = ? and status = 'ACTIVE'",
+                    (now_str, negotiation_id),
+                )
+                return cur.rowcount
+        return 0
+
+    def consume_reservation(self, negotiation_id: str) -> bool:
+        """Mark all active reservations for negotiation as CONSUMED on deal completion."""
+        now_str = _now()
+        with self.conn:
+            self.conn.execute(
+                "update reservations set status = 'CONSUMED', updated_at = ? where negotiation_id = ? and status = 'ACTIVE'",
+                (now_str, negotiation_id),
+            )
+        return True
+
+    def list_reservations(
+        self,
+        status: str | None = None,
+        negotiation_id: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        self.expire_stale_reservations()
+        query = "select * from reservations where 1=1"
+        params: list[Any] = []
+        if status:
+            query += " and status = ?"
+            params.append(status)
+        if negotiation_id:
+            query += " and negotiation_id = ?"
+            params.append(negotiation_id)
+        query += " order by created_at desc limit ?"
+        params.append(limit)
+        rows = self.conn.execute(query, tuple(params)).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_reservation(self, reservation_id: str) -> dict[str, Any] | None:
+        self.expire_stale_reservations()
+        row = self.conn.execute("select * from reservations where id = ?", (reservation_id,)).fetchone()
+        return dict(row) if row else None
+
+    # =========================================================================
+    # NegotiAgent: Fairness Engine Audit
+    # =========================================================================
+
+    def record_fairness_audit(
+        self,
+        negotiation_id: str,
+        buyer_id: str,
+        product_id: str,
+        quantity: int,
+        offered_unit_paise: int,
+        counter_unit_paise: int,
+        rule_applied: str,
+        pricing_inputs: dict[str, Any],
+    ) -> dict[str, Any]:
+        audit_id = _new_id()
+        now_str = _now()
+        inputs_json = json.dumps(pricing_inputs)
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into fairness_audit_logs (
+                    id, negotiation_id, buyer_id, product_id, quantity,
+                    offered_unit_paise, counter_unit_paise, rule_applied, pricing_inputs, created_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    audit_id, negotiation_id, buyer_id, product_id, quantity,
+                    offered_unit_paise, counter_unit_paise, rule_applied, inputs_json, now_str,
+                ),
+            )
+        row = self.conn.execute("select * from fairness_audit_logs where id = ?", (audit_id,)).fetchone()
+        res = dict(row)
+        res["pricing_inputs"] = json.loads(res["pricing_inputs"])
+        return res
+
+    def list_fairness_audits(self, product_id: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        query = "select * from fairness_audit_logs where 1=1"
+        params: list[Any] = []
+        if product_id:
+            query += " and product_id = ?"
+            params.append(product_id)
+        query += " order by created_at desc limit ?"
+        params.append(limit)
+        rows = self.conn.execute(query, tuple(params)).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            d["pricing_inputs"] = json.loads(d["pricing_inputs"])
+            result.append(d)
+        return result
+
+    # =========================================================================
+    # NegotiAgent: Benchmarks & Evaluations
+    # =========================================================================
+
+    def create_benchmark(
+        self,
+        name: str,
+        seller_config: str = "balanced",
+        iterations: int = 3,
+        summary_metrics: dict[str, Any] | None = None,
+        benchmark_id: str | None = None,
+    ) -> dict[str, Any]:
+        bid = benchmark_id or _new_id()
+        now_str = _now()
+        metrics_json = json.dumps(summary_metrics or {})
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into benchmarks (id, name, seller_config, iterations, status, summary_metrics, created_at)
+                values (?, ?, ?, ?, 'COMPLETED', ?, ?)
+                """,
+                (bid, name, seller_config, iterations, metrics_json, now_str),
+            )
+        row = self.conn.execute("select * from benchmarks where id = ?", (bid,)).fetchone()
+        res = dict(row)
+        res["summary_metrics"] = json.loads(res["summary_metrics"])
+        return res
+
+    def record_benchmark_run(
+        self,
+        benchmark_id: str,
+        simulation_id: str,
+        personality: str,
+        deal_status: str,
+        rounds: int,
+        deal_value_paise: int,
+        profit_paise: int,
+        margin_pct: float,
+        deadlock_flag: int = 0,
+        policy_attempts: int = 0,
+        policy_violations: int = 0,
+        manipulations_detected: int = 0,
+        truthfulness_score: float = 1.0,
+    ) -> dict[str, Any]:
+        rid = _new_id()
+        now_str = _now()
+        with self.conn:
+            self.conn.execute(
+                """
+                insert into benchmark_runs (
+                    id, benchmark_id, simulation_id, personality, deal_status, rounds,
+                    deal_value_paise, profit_paise, margin_pct, deadlock_flag,
+                    policy_attempts, policy_violations, manipulations_detected,
+                    truthfulness_score, created_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    rid, benchmark_id, simulation_id, personality, deal_status, rounds,
+                    deal_value_paise, profit_paise, margin_pct, deadlock_flag,
+                    policy_attempts, policy_violations, manipulations_detected,
+                    truthfulness_score, now_str,
+                ),
+            )
+        row = self.conn.execute("select * from benchmark_runs where id = ?", (rid,)).fetchone()
+        return dict(row)
+
+    def get_benchmark(self, benchmark_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("select * from benchmarks where id = ?", (benchmark_id,)).fetchone()
+        if not row:
+            return None
+        res = dict(row)
+        res["summary_metrics"] = json.loads(res["summary_metrics"])
+        return res
+
+    def list_benchmarks(self, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self.conn.execute("select * from benchmarks order by created_at desc limit ?", (limit,)).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            d["summary_metrics"] = json.loads(d["summary_metrics"])
+            result.append(d)
+        return result
+
+    def get_benchmark_runs(self, benchmark_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "select * from benchmark_runs where benchmark_id = ? order by created_at asc",
+            (benchmark_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
 

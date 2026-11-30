@@ -18,9 +18,9 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "NegotiAgent — Autonomous AI Seller Agent | AgentX Techfest 2026–27",
+  title: "PixelCrew — Autonomous AI Seller & Multi-Agent Operations",
   description:
-    "Autonomous B2B commerce seller-agent platform for AgentX: Selling to Machines. Deterministic pricing and margin enforcement, zero policy violations, manipulation defense.",
+    "PixelCrew autonomous B2B commerce seller-agent platform. Deterministic pricing and margin enforcement, zero policy violations, manipulation defense.",
 };
 
 export default function RootLayout({
@@ -36,7 +36,7 @@ export default function RootLayout({
         */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('finpilot-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('pixelcrew-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`,
           }}
         />
       </head>

@@ -76,12 +76,11 @@ export function PixelOfficeCanvas({
 
   // Pre-configured room coordinates on the 2D floorplan (Canvas dimensions: 900 x 620)
   const DEFAULT_POSITIONS: Record<AgentId, { x: number; y: number }> = {
-    finance: { x: 215, y: 395 }, // Workstation Desk 1
-    risk: { x: 135, y: 395 }, // Workstation Desk 2
-    operations: { x: 215, y: 475 }, // Workstation Desk 3
-    support: { x: 375, y: 300 }, // Hallway / Support Walkway
-    sales: { x: 620, y: 155 }, // Strategy Room / Sofa
-    human_manager: { x: 645, y: 390 }, // Conference Boardroom Executive Head
+    negotiation: { x: 215, y: 395 }, // Workstation Desk 1 (Chief Commercial)
+    pricing: { x: 135, y: 395 },     // Workstation Desk 2 (Pricing Specialist)
+    inventory: { x: 215, y: 475 },   // Workstation Desk 3 (Inventory Controller)
+    security: { x: 620, y: 155 },    // Strategy Suite (Security Gatekeeper)
+    analytics: { x: 645, y: 390 },   // Boardroom (Analytics Tracker)
   };
 
   const ROOM_DESTINATIONS = {
@@ -117,10 +116,11 @@ export function PixelOfficeCanvas({
     playRetroBeep(720, "triangle");
     setAgentCoords((prev) => ({
       ...prev,
-      finance: { x: 575, y: 345 },
-      risk: { x: 615, y: 345 },
-      operations: { x: 655, y: 345 },
-      support: { x: 430, y: 370 },
+      negotiation: { x: 575, y: 345 },
+      inventory: { x: 615, y: 345 },
+      pricing: { x: 655, y: 345 },
+      security: { x: 430, y: 370 },
+      analytics: { x: 630, y: 410 },
     }));
 
     if (onTriggerDemo) {
@@ -135,41 +135,41 @@ export function PixelOfficeCanvas({
   return (
     <div
       className={cn(
-        "relative w-full border-2 border-[#00f0ff] bg-[#070b12] p-4 shadow-[4px_4px_0px_#000000,0_0_15px_rgba(0,240,255,0.2)] select-none",
+        "relative w-full border border-slate-700/80 bg-slate-900 p-4 shadow-md rounded-lg select-none",
         className
       )}
     >
-      {/* Top Banner / CRT Status Bar */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b-2 border-zinc-800 pb-3">
+      {/* Top Banner / Status Bar */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
         <div className="flex items-center gap-2.5">
-          <span className="h-2.5 w-2.5 bg-[#00ff66] animate-ping shadow-[0_0_8px_#00ff66]" />
-          <span className="pixel-font text-xs font-bold uppercase tracking-wider text-[#00ff66]">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-100">
             Operational Floorplan
           </span>
-          <span className="border border-[#00ff66] bg-[#00ff66]/15 px-1.5 py-0.2 text-[0.55rem] font-bold text-[#00ff66] pixel-font">
-            LIVE
+          <span className="border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.2 text-[0.55rem] font-medium text-emerald-400 rounded">
+            ACTIVE
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-[0.62rem] pixel-font text-zinc-400">
-          <div className="flex items-center border border-zinc-700 bg-zinc-900 p-0.5">
+        <div className="flex items-center gap-3 text-[0.68rem] text-zinc-400">
+          <div className="flex items-center border border-zinc-700 bg-zinc-900 p-0.5 rounded">
             <button
               onClick={() => setViewMode("pixel-desk")}
               className={cn(
-                "px-2 py-0.5 transition-colors",
+                "px-2 py-0.5 transition-colors rounded-sm",
                 viewMode === "pixel-desk"
-                  ? "bg-[#00ff66] text-black font-bold"
+                  ? "bg-blue-600 text-white font-medium"
                   : "text-zinc-400 hover:text-white"
               )}
             >
-              PIXEL-DESK SPRITES
+              DESK SPRITES
             </button>
             <button
               onClick={() => setViewMode("blueprint")}
               className={cn(
-                "px-2 py-0.5 transition-colors",
+                "px-2 py-0.5 transition-colors rounded-sm",
                 viewMode === "blueprint"
-                  ? "bg-[#00f0ff] text-black font-bold"
+                  ? "bg-blue-600 text-white font-medium"
                   : "text-zinc-400 hover:text-white"
               )}
             >
@@ -201,7 +201,7 @@ export function PixelOfficeCanvas({
               disabled={isDemoRunning}
               className="border-2 border-[#00ff66] bg-[#00ff66]/20 px-2.5 py-0.5 text-[0.65rem] font-bold text-[#00ff66] hover:bg-[#00ff66] hover:text-black transition-all disabled:opacity-50"
             >
-              {isDemoRunning ? "EXECUTING..." : "▶ RUN DEMO"}
+              {isDemoRunning ? "EXECUTING..." : "RUN DEMO"}
             </button>
           )}
         </div>
@@ -577,12 +577,12 @@ export function PixelOfficeCanvas({
             </g>
           </g>
 
-          {/* DOORWAY NEON SIGNBOARDS */}
+          {/* DOORWAY SIGNBOARDS */}
           {/* 1. Breakroom Door Sign (Top-Left) */}
           <g transform="translate(260, 205)">
             <rect x="0" y="0" width="84" height="12" fill="#060b12" stroke="#ffe600" strokeWidth="1.5" />
             <text x="42" y="9" fill="#ffe600" fontSize="6.5" textAnchor="middle" fontFamily="Silkscreen" fontWeight="bold">
-              ☕ COFFEE BREAK
+              COFFEE BREAK
             </text>
           </g>
 
@@ -590,7 +590,7 @@ export function PixelOfficeCanvas({
           <g transform="translate(450, 195)">
             <rect x="0" y="0" width="76" height="12" fill="#060b12" stroke="#00f0ff" strokeWidth="1.5" />
             <text x="38" y="9" fill="#00f0ff" fontSize="6.5" textAnchor="middle" fontFamily="Silkscreen" fontWeight="bold">
-              💡 STRATEGY HUB
+              STRATEGY HUB
             </text>
           </g>
 
@@ -598,7 +598,7 @@ export function PixelOfficeCanvas({
           <g transform="translate(345, 375)">
             <rect x="0" y="0" width="80" height="12" fill="#060b12" stroke="#00ff66" strokeWidth="1.5" />
             <text x="40" y="9" fill="#00ff66" fontSize="6.5" textAnchor="middle" fontFamily="Silkscreen" fontWeight="bold">
-              ▦ WORKSTATIONS
+              WORKSTATIONS
             </text>
           </g>
 
@@ -606,7 +606,7 @@ export function PixelOfficeCanvas({
           <g transform="translate(485, 335)">
             <rect x="0" y="0" width="76" height="12" fill="#060b12" stroke="#ff007f" strokeWidth="1.5" />
             <text x="38" y="9" fill="#ff007f" fontSize="6.5" textAnchor="middle" fontFamily="Silkscreen" fontWeight="bold">
-              ★ BOARDROOM
+              BOARDROOM
             </text>
           </g>
 
@@ -643,7 +643,7 @@ export function PixelOfficeCanvas({
                 />
 
                 {/* Character Sprite Container (32x32) */}
-                <g className={status === "working" ? "animate-pixel-bounce" : ""}>
+                <g>
                   <foreignObject x="0" y="-4" width="32" height="32">
                     <div className="h-full w-full">
                       <PixelAvatar agentId={agent.id} color={agent.color} />

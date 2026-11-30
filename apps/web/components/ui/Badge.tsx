@@ -11,12 +11,12 @@ const TONE: Record<string, string> = {
   muted: "border-[var(--border-strong)] text-[var(--fg-muted)] bg-[var(--glass)]",
 };
 
-/** Every tone also carries a glyph, so tone is never the only signal. */
+/** Every tone also carries a textual marker, so tone is never the only signal. */
 const GLYPH: Record<string, string> = {
-  alert: "▲",
-  warn: "●",
-  info: "◆",
-  muted: "○",
+  alert: "!",
+  warn: "*",
+  info: "i",
+  muted: "-",
 };
 
 export function Pill({

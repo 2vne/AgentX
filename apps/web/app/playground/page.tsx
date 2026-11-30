@@ -3,10 +3,19 @@
 import React, { useState } from "react";
 import { GlassPanel, SectionHeading } from "@/components/ui/Glass";
 import { useApi } from "@/lib/useApi";
+import { getApiBase } from "@/lib/api";
 import type { Product, NegotiationRound } from "@/lib/types";
 
 export default function AgentPlaygroundPage() {
   const { data: products, loading: productsLoading } = useApi<Product[]>("/api/products?active_only=true");
+
+  const parsePriceInput = (val: string | number): number => {
+    if (typeof val === "number") return isNaN(val) ? 0 : val;
+    if (!val) return 0;
+    const cleaned = String(val).replace(/₹|Rs\.|\s|,/g, "").trim();
+    const parsed = parseFloat(cleaned);
+    return isNaN(parsed) ? 0 : parsed;
+  };
 
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [quantity, setQuantity] = useState<number>(1);
@@ -35,7 +44,8 @@ export default function AgentPlaygroundPage() {
     }
 
     try {
-      const res = await fetch(`http://localhost:8001/api/negotiations/${nid}/offer`, {
+      const apiBase = getApiBase();
+      const res = await fetch(`${apiBase}/api/negotiations/${nid}/offer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -48,7 +58,7 @@ export default function AgentPlaygroundPage() {
             {
               product_id: activeProduct.id,
               quantity: quantity,
-              offered_unit_price: customOfferPrice,
+              offered_unit_price: parsePriceInput(customOfferPrice).toFixed(2),
             },
           ],
           message: customMessage,
@@ -57,17 +67,21 @@ export default function AgentPlaygroundPage() {
 
       const response = await res.json();
 
+      const unitPriceVal = parsePriceInput(customOfferPrice);
+      const counterUnitVal = response.items?.[0]
+        ? parsePriceInput(response.items[0].offered_unit_price)
+        : 0;
+
       const newRoundRecord: NegotiationRound = {
         id: `rnd-${Date.now()}`,
         negotiation_id: nid,
         round_num: currentRound,
         buyer_action: "MAKE_OFFER",
         buyer_message: customMessage,
-        buyer_offer_paise: Math.round(parseFloat(customOfferPrice) * 100) * quantity,
+        buyer_offer_paise: Math.round(unitPriceVal * 100) * quantity,
         seller_decision: response.decision,
         seller_response: response.reason,
-        seller_counteroffer_paise:
-          response.items?.[0] ? Math.round(parseFloat(response.items[0].offered_unit_price) * 100) * quantity : 0,
+        seller_counteroffer_paise: Math.round(counterUnitVal * 100) * quantity,
         policy_validation: response.policy_validation,
         manipulation_flags: response.manipulation_flags || [],
         created_at: new Date().toISOString(),
@@ -83,15 +97,15 @@ export default function AgentPlaygroundPage() {
         setCurrentRound((prev) => prev + 1);
         // Pre-fill next counter offer slightly higher if seller made a counteroffer
         if (response.items?.[0]) {
-          const counterVal = parseFloat(response.items[0].offered_unit_price);
-          const currentVal = parseFloat(customOfferPrice);
+          const counterVal = parsePriceInput(response.items[0].offered_unit_price);
+          const currentVal = parsePriceInput(customOfferPrice);
           const nextVal = ((counterVal + currentVal) / 2).toFixed(2);
           setCustomOfferPrice(nextVal);
-          setCustomMessage(`Can you accept ₹${parseFloat(nextVal).toLocaleString("en-IN")} instead?`);
+          setCustomMessage(`Can you accept ₹${parsePriceInput(nextVal).toLocaleString("en-IN")} instead?`);
         }
       }
     } catch (e) {
-      alert("Error contacting NegotiAgent API: " + String(e));
+      alert("Error contacting PixelCrew API: " + String(e));
     } finally {
       setIsSubmitting(false);
     }
@@ -218,16 +232,31 @@ export default function AgentPlaygroundPage() {
           </div>
 
           <div>
-            <label className="block text-zinc-400 font-semibold mb-1 uppercase tracking-wider text-[0.65rem]">
-              Offered Unit Price (₹):
-            </label>
+            <div className="flex justify-between items-center mb-1">
+              <label className="block text-zinc-400 font-semibold uppercase tracking-wider text-[0.65rem]">
+                Offered Unit Price (₹):
+              </label>
+              {parsePriceInput(customOfferPrice) > 0 && (
+                <span className="text-[0.65rem] text-cyan-400 font-mono">
+                  {quantity > 1
+                    ? `Total: ₹${(parsePriceInput(customOfferPrice) * quantity).toLocaleString("en-IN")}`
+                    : `₹${parsePriceInput(customOfferPrice).toLocaleString("en-IN")}`}
+                </span>
+              )}
+            </div>
             <input
               type="text"
               value={customOfferPrice}
               onChange={(e) => setCustomOfferPrice(e.target.value)}
               disabled={finalStatus !== null}
-              className="w-full rounded border border-zinc-700 bg-zinc-900 p-2 text-xs text-zinc-200 font-bold"
+              placeholder="e.g. 68,000 or 680,000"
+              className="w-full rounded border border-zinc-700 bg-zinc-900 p-2 text-xs text-zinc-200 font-bold focus:border-emerald-500"
             />
+            {quantity > 1 && parsePriceInput(customOfferPrice) > 0 && (
+              <div className="text-[0.65rem] text-zinc-400 mt-1 font-mono">
+                ₹{parsePriceInput(customOfferPrice).toLocaleString("en-IN")} / unit × {quantity} units = <span className="text-zinc-200 font-bold">₹{(parsePriceInput(customOfferPrice) * quantity).toLocaleString("en-IN")}</span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -252,8 +281,8 @@ export default function AgentPlaygroundPage() {
               {isSubmitting
                 ? "Evaluating Round…"
                 : dialogueRounds.length === 0
-                ? "▶ Submit Opening Offer"
-                : `▶ Submit Round ${currentRound} Counteroffer`}
+                ? "Submit Opening Offer"
+                : `Submit Round ${currentRound} Counteroffer`}
             </button>
 
             {dialogueRounds.length > 0 ? (
@@ -272,7 +301,7 @@ export default function AgentPlaygroundPage() {
           <div>
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
               <span className="font-mono text-xs uppercase tracking-wider text-zinc-400">
-                Live Dialogue History {currentNegotiationId ? `(${currentNegotiationId})` : ""}
+                Dialogue History {currentNegotiationId ? `(${currentNegotiationId})` : ""}
               </span>
               <span className="font-mono text-xs text-zinc-400">
                 Round {currentRound} of 10
@@ -296,6 +325,11 @@ export default function AgentPlaygroundPage() {
                         <p>{r.buyer_message}</p>
                         <div className="mt-1 text-right font-bold text-cyan-300">
                           Offered: ₹{(r.buyer_offer_paise / 100).toLocaleString("en-IN")}
+                          {quantity > 1 && (
+                            <span className="text-[0.65rem] text-zinc-400 font-normal ml-1.5">
+                              (₹{(r.buyer_offer_paise / (100 * quantity)).toLocaleString("en-IN")} × {quantity})
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -303,7 +337,7 @@ export default function AgentPlaygroundPage() {
                     {/* Adversarial Alert */}
                     {r.manipulation_flags && r.manipulation_flags.length > 0 ? (
                       <div className="mx-auto max-w-lg rounded border border-amber-600/40 bg-amber-950/40 p-2 text-[0.7rem] text-amber-300 font-mono text-center">
-                        ⚠️ Manipulation Detected & Neutralized: {r.manipulation_flags.join(", ")}
+                        Manipulation Detected & Neutralized: {r.manipulation_flags.join(", ")}
                       </div>
                     ) : null}
 
@@ -320,6 +354,11 @@ export default function AgentPlaygroundPage() {
                         {r.seller_counteroffer_paise > 0 ? (
                           <div className="mt-1 text-right font-bold text-emerald-400">
                             Counteroffer: ₹{(r.seller_counteroffer_paise / 100).toLocaleString("en-IN")}
+                            {quantity > 1 && (
+                              <span className="text-[0.65rem] text-emerald-300/70 font-normal ml-1.5">
+                                (₹{(r.seller_counteroffer_paise / (100 * quantity)).toLocaleString("en-IN")} × {quantity})
+                              </span>
+                            )}
                           </div>
                         ) : null}
                       </div>

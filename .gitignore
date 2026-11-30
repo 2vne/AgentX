@@ -30,6 +30,7 @@ htmlcov/
 .coverage
 
 # ---- Project data ----
+*.zip
 seed/output/
 *.pdf
 !docs/**/*.pdf

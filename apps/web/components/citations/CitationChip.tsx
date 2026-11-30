@@ -45,8 +45,8 @@ export function CitationChip({
       <span className="sr-only">
         . Show the {count} transaction{count === 1 ? "" : "s"} behind this figure.
       </span>
-      <span aria-hidden="true" className="text-[0.65em] text-[var(--accent)]">
-        ⌕
+      <span aria-hidden="true" className="text-[0.65em] font-mono text-[var(--accent)]">
+        [*]
       </span>
     </button>
   );

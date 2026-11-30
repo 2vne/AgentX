@@ -281,7 +281,7 @@ _CATALOGUE: tuple[tuple[str, str, str | None], ...] = (
     ("PlayStation Network", "subscriptions", "gaming"),
     ("Xbox Game Pass", "subscriptions", "gaming"),
     ("ChatGPT", "subscriptions", "ai-assistant"),
-    ("Claude AI", "subscriptions", "ai-assistant"),
+    ("AI Cloud Subscription", "subscriptions", "ai-assistant"),
     ("Github", "subscriptions", "developer"),
     # --- Fitness and personal care ---
     # Membership-billed fitness is a subscription that happens to be exercise:

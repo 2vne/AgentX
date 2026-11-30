@@ -11,13 +11,13 @@ const LABEL: Record<Theme, string> = {
   light: "Theme: light",
   dark: "Theme: dark",
 };
-const GLYPH: Record<Theme, string> = { system: "◐", light: "☀", dark: "☾" };
+const GLYPH: Record<Theme, string> = { system: "[A]", light: "[L]", dark: "[D]" };
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("finpilot-theme") as Theme | null;
+    const stored = window.localStorage.getItem("pixelcrew-theme") as Theme | null;
     if (stored === "light" || stored === "dark") setTheme(stored);
   }, []);
 
@@ -25,10 +25,10 @@ export function ThemeToggle() {
     const root = document.documentElement;
     if (theme === "system") {
       root.removeAttribute("data-theme");
-      window.localStorage.removeItem("finpilot-theme");
+      window.localStorage.removeItem("pixelcrew-theme");
     } else {
       root.setAttribute("data-theme", theme);
-      window.localStorage.setItem("finpilot-theme", theme);
+      window.localStorage.setItem("pixelcrew-theme", theme);
     }
   }, [theme]);
 

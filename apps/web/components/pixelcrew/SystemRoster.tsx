@@ -36,57 +36,50 @@ export function SystemRoster({
   };
 
   const getRosterData = (agent: AgentDisplayState, index: number) => {
-    const isMain = agent.id === "finance" || agent.id === "human_manager";
+    const isMain = agent.id === "negotiation";
     const status = agent.state.status || "idle";
 
     let cmd = "CMD > IDLING...";
     let tok = "0 tok";
-    let cost = "$0.0000";
-    let progressPct = 15;
-    let progressColor = "#00ff66";
+    let cost = "₹0.00";
+    let progressPct = 25;
+    let progressColor = "#3b82f6";
 
     switch (agent.id) {
-      case "finance":
-        cmd = status === "working" ? "CMD > FORECASTING CASHFLOW & LEDGER..." : "CMD > VERIFYING CITATIONS...";
-        tok = "1.2M tok";
-        cost = "$0.7813";
-        progressPct = 82;
-        progressColor = "#00ff66";
-        break;
-      case "risk":
-        cmd = status === "waiting_approval" ? "CMD > WAITING HUMAN APPROVAL..." : "CMD > ANOMALY RADAR SCANNING...";
+      case "negotiation":
+        cmd = status === "working" ? "CMD > EVALUATING BUYER OFFER & STRATEGY..." : "CMD > AWAITING INCOMING OFFERS...";
         tok = "840K tok";
-        cost = "$0.4120";
-        progressPct = 65;
-        progressColor = "#ff0055";
+        cost = "₹142.50";
+        progressPct = 80;
+        progressColor = "#3b82f6";
         break;
-      case "operations":
-        cmd = status === "working" ? "CMD > EXECUTING REFUND BATCH..." : "CMD > LEDGER MUTATION READY...";
-        tok = "520K tok";
-        cost = "$0.2980";
-        progressPct = 48;
-        progressColor = "#a855f7";
+      case "pricing":
+        cmd = status === "investigating" || status === "working" ? "CMD > CALCULATING MARGINS & FLOOR BOUNDS..." : "CMD > VERIFYING VOLUME TIERS...";
+        tok = "620K tok";
+        cost = "₹95.20";
+        progressPct = 85;
+        progressColor = "#10b981";
         break;
-      case "support":
-        cmd = "CMD > MONITORING CUSTOMER DISPUTES...";
+      case "inventory":
+        cmd = status === "investigating" || status === "working" ? "CMD > VERIFYING STOCK & RESERVATIONS..." : "CMD > MONITORING WAREHOUSE STOCK...";
+        tok = "410K tok";
+        cost = "₹62.10";
+        progressPct = 60;
+        progressColor = "#f59e0b";
+        break;
+      case "security":
+        cmd = status === "investigating" || status === "working" ? "CMD > SCANNING PROMPT INJECTION & POLICY..." : "CMD > POLICY SHIELD ACTIVE...";
+        tok = "530K tok";
+        cost = "₹78.40";
+        progressPct = 95;
+        progressColor = "#ef4444";
+        break;
+      case "analytics":
+        cmd = status === "working" ? "CMD > TRACKING CONVERSIONS & PROFIT..." : "CMD > METRICS & OUTCOMES READY...";
         tok = "310K tok";
-        cost = "$0.1420";
-        progressPct = 32;
-        progressColor = "#00f0ff";
-        break;
-      case "sales":
-        cmd = "CMD > AUDITING RECURRING MANDATES...";
-        tok = "460K tok";
-        cost = "$0.2150";
-        progressPct = 54;
-        progressColor = "#ffe600";
-        break;
-      case "human_manager":
-        cmd = "CMD > POLICY GOVERNANCE & APPROVALS...";
-        tok = "95K tok";
-        cost = "$0.0650";
-        progressPct = 90;
-        progressColor = "#ff007f";
+        cost = "₹45.00";
+        progressPct = 50;
+        progressColor = "#8b5cf6";
         break;
     }
 
@@ -96,25 +89,24 @@ export function SystemRoster({
   return (
     <div
       className={cn(
-        "flex flex-col border-2 border-[#00f0ff] bg-[#070b12] p-4 shadow-[4px_4px_0px_#000000,0_0_15px_rgba(0,240,255,0.15)] select-none",
+        "flex flex-col border border-slate-700/80 bg-slate-900 p-4 shadow-md rounded-lg select-none",
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b-2 border-zinc-800 pb-3 mb-3">
+      <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-base text-[#00ff66]">▦</span>
-          <h2 className="pixel-font text-xs font-bold uppercase tracking-wider text-[#00ff66]">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-100">
             System Roster
           </h2>
         </div>
-        <span className="border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[0.6rem] pixel-font text-zinc-400">
-          {agents.length} AGENTS ONLINE
+        <span className="border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 text-[0.6rem] text-zinc-300 rounded">
+          {agents.length} AGENTS ACTIVE
         </span>
       </div>
 
-      {/* Agents Roster List (Matching reference image) */}
-      <div className="space-y-3 overflow-y-auto max-h-[580px] pr-1">
+      {/* Agents Roster List */}
+      <div className="space-y-2.5 overflow-y-auto max-h-[580px] pr-1">
         {agents.map((agent, idx) => {
           const { isMain, cmd, tok, cost, progressPct, progressColor } = getRosterData(agent, idx);
           const isSelected = selectedAgentId === agent.id;
@@ -125,35 +117,37 @@ export function SystemRoster({
               key={agent.id}
               onClick={() => onSelectAgent(agent.id)}
               className={cn(
-                "border-2 p-3 transition-all cursor-pointer bg-[#0a1018]",
+                "border p-3 transition-colors cursor-pointer rounded-md bg-slate-950/70",
                 isSelected
-                  ? "border-[#00ff66] bg-[#00ff66]/10 shadow-[0_0_10px_rgba(0,255,102,0.3)]"
-                  : "border-zinc-800 hover:border-[#00f0ff] hover:bg-[#00f0ff]/5"
+                  ? "border-blue-500 bg-blue-950/20"
+                  : "border-slate-800 hover:border-slate-700 hover:bg-slate-800/40"
               )}
             >
               {/* Agent Handle Header */}
-              <div className="flex items-center justify-between mb-1 text-[0.68rem] pixel-font">
+              <div className="flex items-center justify-between mb-1 text-[0.68rem]">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[#e6f8f0]">
+                  <span className="font-semibold text-slate-100">
                     pixel-{agent.id}-desk
                   </span>
                   {isMain && (
-                    <span className="border border-blue-500 bg-blue-950 px-1 py-0.2 text-[0.55rem] font-bold text-blue-300">
-                      MAIN
+                    <span className="border border-blue-500/40 bg-blue-500/10 px-1 py-0.2 text-[0.55rem] font-medium text-blue-400 rounded">
+                      LEAD
                     </span>
                   )}
                 </div>
                 <span
                   className={cn(
-                    "px-1.5 py-0.2 text-[0.55rem] font-bold uppercase border",
+                    "px-1.5 py-0.2 text-[0.55rem] font-medium uppercase border rounded",
                     status === "working"
-                      ? "border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66]"
+                      ? "border-blue-500/40 bg-blue-500/10 text-blue-400"
+                      : status === "investigating"
+                      ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-400"
                       : status === "waiting_approval"
-                      ? "border-[#ffe600] bg-[#ffe600]/20 text-[#ffe600]"
-                      : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                      ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
+                      : "border-zinc-700 bg-zinc-800 text-zinc-400"
                   )}
                 >
-                  {status === "working" ? "THINKING" : status === "waiting_approval" ? "WAITING" : "IDLE"}
+                  {status === "working" ? "ACTIVE" : status === "investigating" ? "ANALYZING" : status === "waiting_approval" ? "WAITING" : "IDLE"}
                 </span>
               </div>
 
@@ -162,31 +156,30 @@ export function SystemRoster({
                 {agent.state.speech_bubble ? `CMD > ${agent.state.speech_bubble}` : cmd}
               </div>
 
-              {/* Animated Progress Bar */}
-              <div className="h-1.5 w-full bg-zinc-900 border border-zinc-800 mb-2 overflow-hidden">
+              {/* Progress Bar */}
+              <div className="h-1.5 w-full bg-slate-900 border border-slate-800 mb-2 overflow-hidden rounded">
                 <div
-                  className="h-full transition-all duration-500 animate-neon-stripe"
+                  className="h-full transition-all duration-500 rounded"
                   style={{
                     width: `${progressPct}%`,
                     backgroundColor: progressColor,
-                    boxShadow: `0 0 8px ${progressColor}`,
                   }}
                 />
               </div>
 
               {/* Metrics Row */}
-              <div className="flex items-center justify-between text-[0.6rem] pixel-font text-zinc-500">
-                <span>TX: <strong className="text-zinc-300">{tok}</strong></span>
-                <span className="text-zinc-300 font-bold">{cost}</span>
-                <span className="text-zinc-400">~ctx {progressPct}%</span>
+              <div className="flex items-center justify-between text-[0.6rem] text-zinc-400">
+                <span>TX: <strong className="text-zinc-200">{tok}</strong></span>
+                <span className="text-zinc-200 font-medium">{cost}</span>
+                <span className="text-zinc-400">load {progressPct}%</span>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Miniature Avatar Dock at Bottom (Matching reference footer) */}
-      <div className="mt-4 border-t-2 border-zinc-800 pt-3">
+      {/* Miniature Avatar Dock at Bottom */}
+      <div className="mt-4 border-t border-zinc-800 pt-3">
         <div className="flex items-center justify-between gap-1 overflow-x-auto pb-1">
           {agents.map((agent, idx) => {
             const { timerOffset } = getRosterData(agent, idx);
@@ -198,14 +191,14 @@ export function SystemRoster({
                 key={agent.id}
                 onClick={() => onSelectAgent(agent.id)}
                 className={cn(
-                  "flex flex-col items-center border p-1 min-w-[52px] transition-all bg-[#0a0f16]",
+                  "flex flex-col items-center border p-1 min-w-[54px] transition-colors rounded-md bg-slate-950/70",
                   isSelected
-                    ? "border-[#00ff66] bg-[#00ff66]/15 shadow-[0_0_8px_#00ff66]"
-                    : "border-zinc-800 hover:border-[#00f0ff]"
+                    ? "border-blue-500 bg-blue-950/30"
+                    : "border-slate-800 hover:border-slate-700"
                 )}
               >
                 {/* Mini badge */}
-                <span className="text-[0.45rem] font-bold text-zinc-400 uppercase pixel-font truncate max-w-[50px]">
+                <span className="text-[0.45rem] font-semibold text-zinc-400 uppercase truncate max-w-[50px]">
                   {agent.id.slice(0, 5)}
                 </span>
                 {/* Mini avatar */}
@@ -215,11 +208,11 @@ export function SystemRoster({
                 {/* Status indicator */}
                 <span
                   className={cn(
-                    "text-[0.45rem] font-bold pixel-font truncate px-0.5",
-                    status === "working" ? "text-[#00ff66]" : "text-zinc-500"
+                    "text-[0.45rem] font-medium truncate px-0.5",
+                    status === "working" ? "text-blue-400" : "text-zinc-500"
                   )}
                 >
-                  {status === "working" ? "Thinking" : "Idling"}
+                  {status === "working" ? "Active" : "Idling"}
                 </span>
                 {/* Timer */}
                 <span className="text-[0.48rem] text-zinc-400 font-mono">
@@ -230,9 +223,9 @@ export function SystemRoster({
           })}
         </div>
 
-        <div className="mt-2 flex items-center justify-between text-[0.6rem] pixel-font text-zinc-500">
+        <div className="mt-2 flex items-center justify-between text-[0.6rem] text-zinc-400">
           <span>DESK FOCUS</span>
-          <span className="text-[#00f0ff]">
+          <span className="text-blue-400 font-medium">
             ACTIVE: {selectedAgentId ? selectedAgentId.toUpperCase() : "NONE"}
           </span>
         </div>

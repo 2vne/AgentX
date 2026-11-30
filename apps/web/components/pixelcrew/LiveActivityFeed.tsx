@@ -34,18 +34,16 @@ export function LiveActivityFeed({ events, isConnected, className }: LiveActivit
 
   const getAgentColor = (agentId: string) => {
     switch (agentId) {
-      case "finance":
-        return "#00f0ff";
-      case "support":
-        return "#00ff66";
-      case "operations":
-        return "#a855f7";
-      case "sales":
-        return "#ffe600";
-      case "risk":
-        return "#ff0055";
-      case "human_manager":
-        return "#ff007f";
+      case "negotiation":
+        return "#3b82f6";
+      case "pricing":
+        return "#10b981";
+      case "inventory":
+        return "#f59e0b";
+      case "security":
+        return "#ef4444";
+      case "analytics":
+        return "#8b5cf6";
       default:
         return "#71717a";
     }
@@ -54,38 +52,38 @@ export function LiveActivityFeed({ events, isConnected, className }: LiveActivit
   const getEventTypeBadge = (type: string) => {
     switch (type) {
       case "task_started":
-        return { label: "INTAKE", bg: "border-[#00ff66] bg-[#00ff66]/15 text-[#00ff66]" };
+        return { label: "INTAKE", bg: "border-blue-500/30 bg-blue-500/10 text-blue-400" };
       case "delegated":
-        return { label: "DELEGATED", bg: "border-[#a855f7] bg-[#a855f7]/15 text-[#a855f7]" };
+        return { label: "DELEGATED", bg: "border-purple-500/30 bg-purple-500/10 text-purple-400" };
       case "tool_called":
-        return { label: "ANALYZING", bg: "border-[#00f0ff] bg-[#00f0ff]/15 text-[#00f0ff]" };
+        return { label: "ANALYZING", bg: "border-sky-500/30 bg-sky-500/10 text-sky-400" };
       case "approval_required":
-        return { label: "APPROVAL NEEDED", bg: "border-[#ffe600] bg-[#ffe600]/20 text-[#ffe600] animate-pulse" };
+        return { label: "APPROVAL NEEDED", bg: "border-amber-500/30 bg-amber-500/10 text-amber-400 font-medium" };
       case "approval_granted":
-        return { label: "APPROVED", bg: "border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66]" };
+        return { label: "APPROVED", bg: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" };
       case "action_completed":
-        return { label: "EXECUTED", bg: "border-[#00f0ff] bg-[#00f0ff]/20 text-[#00f0ff]" };
+        return { label: "EXECUTED", bg: "border-blue-500/30 bg-blue-500/10 text-blue-400" };
       case "task_completed":
-        return { label: "RESOLVED", bg: "border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66]" };
+        return { label: "RESOLVED", bg: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" };
       case "escalated":
-        return { label: "ESCALATED", bg: "border-[#ff0055] bg-[#ff0055]/20 text-[#ff0055]" };
+        return { label: "ESCALATED", bg: "border-rose-500/30 bg-rose-500/10 text-rose-400" };
       default:
         return { label: type.toUpperCase(), bg: "border-zinc-700 bg-zinc-800 text-zinc-300" };
     }
   };
 
   return (
-    <div className={cn("border-2 border-[#00f0ff] bg-[#070d14] p-4 shadow-[4px_4px_0px_#000000,0_0_15px_rgba(0,240,255,0.15)] flex flex-col select-none", className)}>
+    <div className={cn("border border-slate-700/80 bg-slate-900 p-4 shadow-md rounded-lg flex flex-col select-none", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between border-b-2 border-zinc-800 pb-3">
+      <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
         <div className="flex items-center gap-2">
-          <span className={cn("h-2.5 w-2.5", isConnected ? "bg-[#00ff66] shadow-[0_0_8px_#00ff66]" : "bg-[#ffe600]")} />
-          <h3 className="font-bold text-xs text-[#00ff66] uppercase tracking-wider pixel-font">
-            LIVE ACTIVITY STREAM
+          <span className={cn("h-2 w-2 rounded-full", isConnected ? "bg-emerald-500" : "bg-amber-500")} />
+          <h3 className="font-semibold text-xs text-slate-100 uppercase tracking-wider">
+            Activity Stream
           </h3>
         </div>
         <span className="border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[0.6rem] text-zinc-400 pixel-font">
-          {isConnected ? "SSE CONNECTED" : "OFFLINE"}
+          {isConnected ? "CONNECTED" : "OFFLINE"}
         </span>
       </div>
 

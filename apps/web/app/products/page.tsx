@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { GlassPanel, SectionHeading } from "@/components/ui/Glass";
 import { LoadingPanel, ErrorPanel, EmptyPanel } from "@/components/ui/States";
 import { useApi } from "@/lib/useApi";
+import { getApiBase } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
 export default function ProductsPage() {
@@ -42,18 +43,18 @@ export default function ProductsPage() {
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://localhost:8001/api/products", {
+      const res = await fetch(`${getApiBase()}/api/products`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sku: newSku,
           name: newName,
           category: newCategory,
-          cost_price_paise: parseInt(newCostPaise) || 0,
-          selling_price_paise: parseInt(newSellingPaise) || 0,
-          available_inventory: parseInt(newStock) || 0,
-          min_margin_pct: parseFloat(newMinMargin) || 0.15,
-          max_discount_pct: parseFloat(newMaxDiscount) || 0.25,
+          cost_price_paise: parseInt(String(newCostPaise).replace(/,/g, "")) || 0,
+          selling_price_paise: parseInt(String(newSellingPaise).replace(/,/g, "")) || 0,
+          available_inventory: parseInt(String(newStock).replace(/,/g, "")) || 0,
+          min_margin_pct: parseFloat(String(newMinMargin).replace(/,/g, "")) || 0.15,
+          max_discount_pct: parseFloat(String(newMaxDiscount).replace(/,/g, "")) || 0.25,
           description: newDesc,
           is_bundle_eligible: true,
           is_active: true,
@@ -74,7 +75,7 @@ export default function ProductsPage() {
   const handleAdjustInventory = async () => {
     if (!selectedProduct) return;
     try {
-      const res = await fetch(`http://localhost:8001/api/products/${selectedProduct.id}/inventory`, {
+      const res = await fetch(`${getApiBase()}/api/products/${selectedProduct.id}/inventory`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -97,7 +98,7 @@ export default function ProductsPage() {
   const handleDeleteProduct = async (pid: string) => {
     if (!confirm("Are you sure you want to delete this product?")) return;
     try {
-      await fetch(`http://localhost:8001/api/products/${pid}`, { method: "DELETE" });
+      await fetch(`${getApiBase()}/api/products/${pid}`, { method: "DELETE" });
       reload();
     } catch (e) {
       alert("Delete failed: " + String(e));

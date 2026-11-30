@@ -89,3 +89,40 @@ def close_negotiation(
     )
     return {"status": "closed", "negotiation_id": negotiation_id}
 
+
+@router.get("/{negotiation_id}/state")
+def get_negotiation_state(
+    negotiation_id: str,
+    store: Store = Depends(get_store),
+) -> dict[str, Any]:
+    """Get the current finite state machine status and metrics for a negotiation."""
+    neg = store.get_negotiation(negotiation_id)
+    if not neg:
+        raise HTTPException(status_code=404, detail="Negotiation not found.")
+    return {
+        "negotiation_id": negotiation_id,
+        "status": neg.get("status", "INITIATED"),
+        "current_round": neg.get("current_round", 0),
+        "max_rounds": neg.get("max_rounds", 10),
+        "is_terminal": neg.get("status") in ("AGREED", "ACCEPTED", "REJECTED", "WALKED_AWAY", "EXPIRED"),
+        "final_decision": neg.get("final_decision"),
+        "agreed_deal_value_paise": neg.get("agreed_deal_value_paise"),
+        "agreed_profit_paise": neg.get("agreed_profit_paise"),
+        "policy_violations_count": neg.get("policy_violations_count", 0),
+        "manipulation_detected": bool(neg.get("manipulation_detected", 0)),
+        "updated_at": neg.get("updated_at"),
+    }
+
+
+@router.get("/{negotiation_id}/history")
+def get_negotiation_history(
+    negotiation_id: str,
+    store: Store = Depends(get_store),
+) -> list[dict[str, Any]]:
+    """Get complete chronological round-by-round negotiation exchange history."""
+    neg = store.get_negotiation(negotiation_id)
+    if not neg:
+        raise HTTPException(status_code=404, detail="Negotiation not found.")
+    return store.get_negotiation_rounds(negotiation_id)
+
+

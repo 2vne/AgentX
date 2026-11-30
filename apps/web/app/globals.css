@@ -1,64 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap');
 @import "tailwindcss";
 
 /*
-  PIXELCREW DESIGN SYSTEM — RETRO NEON ARCADE CYBERPUNK
-  Rules:
-  1. ZERO ROUNDED EDGES: strictly 0px radius on all elements, buttons, badges, modals, cards, inputs.
-  2. TRUE PIXELATED TYPOGRAPHY: All UI text uses 'Silkscreen', 'Press Start 2P', or monospace.
-  3. NEON PALETTE: Electric green (#00ff66), Cyber cyan (#00f0ff), Hot pink (#ff007f), Neon yellow (#ffe600), Neon purple (#b026ff).
+  PIXELCREW DESIGN SYSTEM — CLEAN, MODERN, PROFESSIONAL SAAS PALETTE
+  Simple, legible, elegant neutral theme.
+  No neon glows, no blinking animations.
 */
-
-/* Strict zero-rounding across the entire website */
-*, *::before, *::after {
-  border-radius: 0px !important;
-}
 
 :root {
   color-scheme: dark;
 
-  /* Neon palette tokens */
-  --neon-green: #00ff66;
-  --neon-cyan: #00f0ff;
-  --neon-pink: #ff007f;
-  --neon-yellow: #ffe600;
-  --neon-purple: #b026ff;
-  --neon-orange: #ff6600;
+  /* Clean, simple neutral & accent palette */
+  --bg: #090d16;
+  --bg-tint-a: #0d131f;
+  --bg-tint-b: #111827;
+  --surface-solid: #111827;
 
-  /* Cyber dark ground */
-  --bg: #070b10;
-  --bg-tint-a: #05080c;
-  --bg-tint-b: #0c1219;
-  --surface-solid: #0d1520;
+  /* Surfaces & Borders */
+  --glass: rgba(17, 24, 39, 0.95);
+  --glass-strong: #111827;
+  --glass-border: #1f293d;
+  --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --glass-blur: 8px;
 
-  /* Neon glass surfaces */
-  --glass: rgba(13, 21, 32, 0.88);
-  --glass-strong: rgba(16, 26, 40, 0.95);
-  --glass-border: rgba(0, 240, 255, 0.28);
-  --glass-shadow: 0 0 15px rgba(0, 240, 255, 0.12), 3px 3px 0px #000000;
-  --glass-blur: 0px;
+  /* Typography */
+  --fg: #f8fafc;
+  --fg-muted: #94a3b8;
+  --fg-subtle: #64748b;
 
-  --fg: #e6f8f0;
-  --fg-muted: #8ba89b;
-  --fg-subtle: #5f7a6f;
+  /* Brand Accents - Clean & Understated */
+  --primary: #3b82f6;
+  --primary-fg: #ffffff;
+  --primary-soft: rgba(59, 130, 246, 0.12);
 
-  --primary: #00ff66;
-  --primary-fg: #05080c;
-  --primary-soft: rgba(0, 255, 102, 0.14);
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.12);
 
-  --accent: #00f0ff;
-  --accent-soft: rgba(0, 240, 255, 0.14);
+  --positive: #10b981;
+  --caution: #f59e0b;
+  --critical: #ef4444;
 
-  --positive: #00ff66;
-  --caution: #ffe600;
-  --critical: #ff0055;
+  --border: #1e293b;
+  --border-strong: #334155;
+  --focus: #3b82f6;
 
-  --border: rgba(0, 240, 255, 0.22);
-  --border-strong: #00f0ff;
-  --focus: #00ff66;
-
-  --radius: 0px;
-  --radius-sm: 0px;
+  --radius: 6px;
+  --radius-sm: 4px;
 }
 
 :root[data-theme="dark"], :root {
@@ -80,10 +66,10 @@
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
 
-  --font-sans: 'Press Start 2P', monospace;
-  --font-display: 'Press Start 2P', monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --radius-glass: 0px;
+  --radius-glass: 6px;
 }
 
 html {
@@ -93,30 +79,24 @@ html {
 body {
   min-height: 100dvh;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(rgba(0, 240, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-attachment: fixed;
   color: var(--fg);
-  font-family: 'Press Start 2P', monospace !important;
-  font-size: 11px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
   line-height: 1.6;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-  text-rendering: geometricPrecision;
-  image-rendering: pixelated;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Global pixel typography enforcement (Press Start 2P) */
+/* Clear, legible typography */
 button, input, select, textarea, [role="button"], a, span, p, div, label, table, th, td {
-  font-family: 'Press Start 2P', monospace;
+  font-family: inherit;
   letter-spacing: -0.01em;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Press Start 2P', monospace;
+  font-family: inherit;
   letter-spacing: -0.02em;
+  font-weight: 600;
 }
 
 /* Figures and digits tabular alignment */
@@ -125,274 +105,213 @@ h1, h2, h3, h4, h5, h6 {
   font-feature-settings: "tnum";
 }
 
-/* Strict 0px focus treatment */
+/* Focus Treatment */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--neon-cyan) !important;
-  outline-offset: 1px;
-  border-radius: 0px !important;
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.6) !important;
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px;
 }
 
-/* --- PixelCrew Neon & Retro Utilities --- */
-.pixel-font {
-  font-family: 'Press Start 2P', monospace !important;
-}
-
-.pixel-heading {
-  font-family: 'Press Start 2P', monospace !important;
+/* Technical Monospace Helpers */
+.pixel-font, .pixel-heading {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
 }
 
 .pixel-art {
-  image-rendering: pixelated;
-  image-rendering: -moz-crisp-edges;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }
 
-/* Pixelated box cards matching reference hackathon image */
+/* Clean Cards & Boxes - Simple, Elegant, No Neon */
 .pixel-card, .pixel-box {
-  border: 2px solid rgba(0, 240, 255, 0.4);
-  background: #070c14;
-  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(0, 240, 255, 0.15);
+  border: 1px solid var(--border);
+  background: #0f172a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
 }
 
 .pixel-box-green {
-  border: 2px solid #00ff66;
-  background: #060e11;
-  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(0, 255, 102, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: #061914;
+  border-radius: 6px;
 }
 
 .pixel-box-cyan {
-  border: 2px solid #00f0ff;
-  background: #060c14;
-  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(0, 240, 255, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: #0b1528;
+  border-radius: 6px;
 }
 
 .pixel-box-pink {
-  border: 2px solid #ff007f;
-  background: #110710;
-  box-shadow: 4px 4px 0px #000000, 0 0 12px rgba(255, 0, 127, 0.2);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  background: #1c0f16;
+  border-radius: 6px;
 }
 
 .pixel-divider-pink {
-  height: 4px;
-  background: #ff007f;
-  box-shadow: 0 0 8px #ff007f;
+  height: 2px;
+  background: #6366f1;
 }
 
 .pixel-badge {
-  border: 1px solid currentColor;
-  box-shadow: 2px 2px 0px #000000;
+  border: 1px solid var(--border);
+  border-radius: 4px;
 }
 
-/* Neon Glows */
-.neon-glow-green {
-  box-shadow: 0 0 10px rgba(0, 255, 102, 0.4), inset 0 0 5px rgba(0, 255, 102, 0.15);
-}
-
-.neon-glow-cyan {
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4), inset 0 0 5px rgba(0, 240, 255, 0.15);
-}
-
-.neon-glow-pink {
-  box-shadow: 0 0 10px rgba(255, 0, 127, 0.4), inset 0 0 5px rgba(255, 0, 127, 0.15);
-}
-
-.neon-glow-yellow {
-  box-shadow: 0 0 10px rgba(255, 230, 0, 0.4), inset 0 0 5px rgba(255, 230, 0, 0.15);
+/* Clean Solid Helpers (No Neon Glows) */
+.neon-glow-green, .neon-glow-cyan, .neon-glow-pink, .neon-glow-yellow {
+  box-shadow: none !important;
 }
 
 .neon-text-green {
-  color: #00ff66 !important;
-  text-shadow: 0 0 6px rgba(0, 255, 102, 0.6);
+  color: #10b981 !important;
+  text-shadow: none !important;
 }
 
 .neon-text-cyan {
-  color: #00f0ff !important;
-  text-shadow: 0 0 6px rgba(0, 240, 255, 0.6);
+  color: #38bdf8 !important;
+  text-shadow: none !important;
 }
 
 .neon-text-pink {
-  color: #ff007f !important;
-  text-shadow: 0 0 6px rgba(255, 0, 127, 0.6);
+  color: #f43f5e !important;
+  text-shadow: none !important;
 }
 
 .neon-border-green {
-  border: 2px solid #00ff66 !important;
-  box-shadow: 0 0 8px rgba(0, 255, 102, 0.35);
+  border: 1px solid #10b981 !important;
+  box-shadow: none !important;
 }
 
 .neon-border-cyan {
-  border: 2px solid #00f0ff !important;
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+  border: 1px solid #38bdf8 !important;
+  box-shadow: none !important;
 }
 
 .neon-border-pink {
-  border: 2px solid #ff007f !important;
-  box-shadow: 0 0 8px rgba(255, 0, 127, 0.35);
+  border: 1px solid #f43f5e !important;
+  box-shadow: none !important;
 }
 
-/* Retro Pixel Button */
+/* Simple Clean Buttons */
 .pixel-btn {
-  border: 2px solid #00f0ff;
-  background: #081119;
-  color: #00f0ff;
-  box-shadow: 2px 2px 0px #000;
-  transition: all 0.1s ease;
+  border: 1px solid #3b82f6;
+  background: #1e293b;
+  color: #f8fafc;
+  border-radius: 6px;
+  transition: all 0.15s ease;
 }
 
 .pixel-btn:hover {
-  background: #00f0ff;
-  color: #05080c;
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
+  background: #3b82f6;
+  color: #ffffff;
 }
 
 .pixel-btn-green {
-  border: 2px solid #00ff66;
-  background: #08150e;
-  color: #00ff66;
-  box-shadow: 2px 2px 0px #000;
-  transition: all 0.1s ease;
+  border: 1px solid #10b981;
+  background: #064e3b;
+  color: #f8fafc;
+  border-radius: 6px;
+  transition: all 0.15s ease;
 }
 
 .pixel-btn-green:hover {
-  background: #00ff66;
-  color: #05080c;
-  box-shadow: 0 0 12px rgba(0, 255, 102, 0.7);
+  background: #10b981;
+  color: #ffffff;
 }
 
-/* Pixelated Neon Form Elements (Strict Zero-Rounding) */
+/* Clean Form Elements */
 input[type="range"] {
-  -webkit-appearance: none !important;
-  appearance: none !important;
-  background: #0b1118 !important;
-  border: 1px solid #00f0ff !important;
-  height: 8px !important;
-  border-radius: 0px !important;
-  outline: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #1e293b;
+  border: 1px solid #334155;
+  height: 6px;
+  border-radius: 3px;
+  outline: none;
 }
 
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none !important;
-  appearance: none !important;
-  width: 14px !important;
-  height: 18px !important;
-  background: #00ff66 !important;
-  border: 2px solid #000000 !important;
-  border-radius: 0px !important;
-  box-shadow: 0 0 8px #00ff66 !important;
-  cursor: pointer !important;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 input[type="range"]::-moz-range-thumb {
-  width: 14px !important;
-  height: 18px !important;
-  background: #00ff66 !important;
-  border: 2px solid #000000 !important;
-  border-radius: 0px !important;
-  box-shadow: 0 0 8px #00ff66 !important;
-  cursor: pointer !important;
+  width: 16px;
+  height: 16px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 input[type="checkbox"], input[type="radio"] {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  width: 16px !important;
-  height: 16px !important;
-  border: 2px solid #00f0ff !important;
-  background: #060b10 !important;
-  border-radius: 0px !important;
-  cursor: pointer !important;
-  display: inline-grid !important;
-  place-content: center !important;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  border-radius: 4px;
+  cursor: pointer;
 }
 
 input[type="checkbox"]:checked {
-  background: #00ff66 !important;
-  border-color: #00ff66 !important;
-  box-shadow: 0 0 8px #00ff66 !important;
+  background: #3b82f6;
+  border-color: #3b82f6;
 }
 
 input[type="radio"]:checked {
-  background: #ff007f !important;
-  border-color: #ff007f !important;
-  box-shadow: 0 0 8px #ff007f !important;
+  background: #3b82f6;
+  border-color: #3b82f6;
 }
 
 input, select, textarea {
-  border-radius: 0px !important;
-  font-family: 'Silkscreen', 'Press Start 2P', monospace !important;
-  -webkit-font-smoothing: none !important;
-  font-smooth: never !important;
+  border-radius: 6px;
+  font-family: inherit;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #f8fafc;
 }
 
 dialog, [role="dialog"], [role="alertdialog"], .modal {
-  border-radius: 0px !important;
-  border: 2px solid #00f0ff !important;
-  box-shadow: 4px 4px 0px #000000, 0 0 20px rgba(0, 240, 255, 0.25) !important;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
 }
 
-/* Animations */
-@keyframes pixel-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes pixel-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-
-@keyframes neon-scanline {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(1000%); }
-}
-
-@keyframes progress-neon-stripe {
-  0% { background-position: 0 0; }
-  100% { background-position: 30px 0; }
-}
-
+/* NO BLINKING / NO FLASHING ANIMATIONS */
 .animate-pixel-bounce {
-  animation: pixel-bounce 1s infinite steps(2, jump-none);
+  animation: none !important;
 }
 
 .animate-pixel-pulse {
-  animation: pixel-pulse 1.2s infinite steps(2, jump-none);
+  animation: none !important;
 }
 
 .animate-neon-stripe {
-  background-image: linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0.15) 25%,
-    transparent 25%,
-    transparent 50%,
-    rgba(255, 255, 255, 0.15) 50%,
-    rgba(255, 255, 255, 0.15) 75%,
-    transparent 75%,
-    transparent
-  );
-  background-size: 16px 16px;
-  animation: progress-neon-stripe 1.5s linear infinite;
+  animation: none !important;
 }
 
-/* Custom Pixel Scrollbars */
+/* Clean Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-  background: #080c10;
+  width: 6px;
+  height: 6px;
+  background: #090d16;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b1118;
-  border: 1px solid rgba(0, 240, 255, 0.15);
+  background: #0f172a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #00f0ff;
-  border: 1px solid #000;
-  box-shadow: 0 0 4px rgba(0, 240, 255, 0.4);
+  background: #334155;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #00ff66;
+  background: #475569;
 }

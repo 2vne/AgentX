@@ -37,7 +37,7 @@ export function ActionCard({
           {/* Never colour alone: the word "Deletes" carries the warning too. */}
           {action.destructive ? (
             <span className="mr-2 rounded-full bg-[var(--critical-soft,var(--border-strong))] px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--critical)]">
-              ⚠ Deletes
+              Deletes
             </span>
           ) : null}
           {action.title}
@@ -85,7 +85,7 @@ export function ActionCard({
 function StatusPill({ status }: { status: ActionStatus }) {
   if (status === "pending" || status === "applying") return null;
   const label =
-    status === "applied" ? "✓ Applied" : status === "skipped" ? "Skipped" : "✕ Failed";
+    status === "applied" ? "Applied" : status === "skipped" ? "Skipped" : "Failed";
   const tone =
     status === "applied"
       ? "text-[var(--positive)]"

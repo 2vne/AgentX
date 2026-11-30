@@ -1,4 +1,4 @@
-/** Wire types returned by NegotiAgent services/api. */
+/** Wire types returned by PixelCrew services/api. */
 
 export interface Product {
   id: string;

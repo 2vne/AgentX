@@ -1,7 +1,11 @@
 """PixelCrew Core Domain Models & State Machine.
 
-Transforms FinPilot into a multi-agent financial operations platform.
-Every agent is a typed state machine with observable transitions.
+Transforms the Operations Floor into a 5-agent autonomous selling system:
+1. Negotiation Agent (Customer interaction)
+2. Pricing Agent (Pricing decisions)
+3. Inventory Agent (Stock management)
+4. Security & Policy Agent (Protection)
+5. Analytics Agent (Performance monitoring)
 """
 
 from __future__ import annotations
@@ -17,12 +21,11 @@ def utc_now_iso() -> str:
 
 
 class AgentId(str, Enum):
-    FINANCE = "finance"
-    SUPPORT = "support"
-    OPERATIONS = "operations"
-    SALES = "sales"
-    RISK = "risk"
-    HUMAN_MANAGER = "human_manager"
+    NEGOTIATION = "negotiation"
+    PRICING = "pricing"
+    INVENTORY = "inventory"
+    SECURITY = "security"
+    ANALYTICS = "analytics"
 
 
 class AgentStatus(str, Enum):
@@ -77,7 +80,7 @@ class AgentDefinition:
     role_title: str
     department: str
     description: str
-    autonomous_limit_paise: int  # e.g., ₹10,000 = 1,000,000 paise
+    autonomous_limit_paise: int  # e.g., ₹50,000 = 5,000,000 paise
     capabilities: list[str]
     color: str
     avatar_slug: str
@@ -85,77 +88,65 @@ class AgentDefinition:
 
 
 AGENTS_REGISTRY: dict[AgentId, AgentDefinition] = {
-    AgentId.FINANCE: AgentDefinition(
-        id=AgentId.FINANCE,
-        name="Finance Agent",
-        role_title="Senior Financial Analyst",
-        department="Finance & Planning",
-        description="Analyzes ledger trends, computes variances, forecasts cashflow, and audits balances.",
-        autonomous_limit_paise=500_000,  # ₹5,000
-        capabilities=["cashflow_forecast", "anomaly_audit", "budget_variance", "goal_projection"],
+    AgentId.NEGOTIATION: AgentDefinition(
+        id=AgentId.NEGOTIATION,
+        name="Negotiation Agent",
+        role_title="Chief Commercial Agent",
+        department="Customer Interaction",
+        description="Communicates with buyer agents, understands offers, makes counteroffers, and closes profitable deals.",
+        autonomous_limit_paise=5_000_000,  # ₹50,000
+        capabilities=["buyer_communication", "counteroffer_generation", "deal_closure", "deadlock_recovery"],
         color="#3b82f6",  # blue
-        avatar_slug="finance-bot",
-        desk_coordinates=(120, 100),
+        avatar_slug="negotiation-bot",
+        desk_coordinates=(215, 395),
     ),
-    AgentId.SUPPORT: AgentDefinition(
-        id=AgentId.SUPPORT,
-        name="Support Agent",
-        role_title="Customer Financial Care",
-        department="Customer Experience",
-        description="Ingests customer inquiries, verifies dispute claims, checks policy eligibility, and coordinates resolutions.",
-        autonomous_limit_paise=200_000,  # ₹2,000
-        capabilities=["inquiry_triage", "refund_policy_check", "ticket_delegation", "customer_update"],
+    AgentId.PRICING: AgentDefinition(
+        id=AgentId.PRICING,
+        name="Pricing Agent",
+        role_title="Pricing & Margin Specialist",
+        department="Pricing Decisions",
+        description="Evaluates proposed prices, calculates profit margins, validates volume discounts, and enforces non-negotiable floor prices.",
+        autonomous_limit_paise=10_000_000,  # ₹100,000
+        capabilities=["floor_price_calculation", "margin_enforcement", "volume_discounting", "bundle_pricing"],
         color="#10b981",  # emerald
-        avatar_slug="support-bot",
-        desk_coordinates=(340, 100),
+        avatar_slug="pricing-bot",
+        desk_coordinates=(135, 395),
     ),
-    AgentId.OPERATIONS: AgentDefinition(
-        id=AgentId.OPERATIONS,
-        name="Operations Agent",
-        role_title="Financial Operations Exec",
-        department="Operations & Settlements",
-        description="Executes verified transactions, applies ledger adjustments, issues refunds, and manages operational tasks.",
-        autonomous_limit_paise=1_000_000,  # ₹10,000
-        capabilities=["refund_execution", "transaction_adjustment", "batch_settlement", "record_verification"],
-        color="#8b5cf6",  # purple
-        avatar_slug="ops-bot",
-        desk_coordinates=(340, 260),
-    ),
-    AgentId.SALES: AgentDefinition(
-        id=AgentId.SALES,
-        name="Sales Agent",
-        role_title="Financial Growth Specialist",
-        department="Commercial & Growth",
-        description="Identifies spend patterns, proposes savings & tier optimization, and prepares commercial financial offers.",
-        autonomous_limit_paise=100_000,  # ₹1,000
-        capabilities=["spending_pattern_analysis", "opportunity_scoring", "proposal_generation"],
+    AgentId.INVENTORY: AgentDefinition(
+        id=AgentId.INVENTORY,
+        name="Inventory Agent",
+        role_title="Stock & Reservation Controller",
+        department="Stock Management",
+        description="Checks product availability, manages atomic stock reservations for active negotiations, and prevents overselling.",
+        autonomous_limit_paise=20_000_000,  # ₹200,000
+        capabilities=["stock_availability_check", "atomic_reservation", "inventory_deduction", "backorder_prevention"],
         color="#f59e0b",  # amber
-        avatar_slug="sales-bot",
-        desk_coordinates=(120, 260),
+        avatar_slug="inventory-bot",
+        desk_coordinates=(215, 475),
     ),
-    AgentId.RISK: AgentDefinition(
-        id=AgentId.RISK,
-        name="Risk Agent",
-        role_title="Risk & Compliance Officer",
-        department="Risk & Fraud Prevention",
-        description="Evaluates transaction velocity, detects duplicates and suspicious spikes, calculates risk scores, and checks policy caps.",
-        autonomous_limit_paise=0,  # Always flags or advises
-        capabilities=["fraud_scoring", "velocity_check", "duplicate_detection", "compliance_audit"],
+    AgentId.SECURITY: AgentDefinition(
+        id=AgentId.SECURITY,
+        name="Security & Policy Agent",
+        role_title="Defense & Policy Gatekeeper",
+        department="Protection",
+        description="Checks buyer messages for manipulation attempts, prompt injection, and ensures proposed actions follow seller policies.",
+        autonomous_limit_paise=0,  # Security gatekeeper
+        capabilities=["prompt_injection_defense", "adversarial_detection", "policy_validation", "manipulation_neutralization"],
         color="#ef4444",  # red
-        avatar_slug="risk-bot",
-        desk_coordinates=(230, 60),
+        avatar_slug="security-bot",
+        desk_coordinates=(620, 155),
     ),
-    AgentId.HUMAN_MANAGER: AgentDefinition(
-        id=AgentId.HUMAN_MANAGER,
-        name="Human Manager",
-        role_title="Finance Team Lead",
-        department="Management",
-        description="Final authority on high-value operations, escalations, policy overrides, and manual takeover.",
-        autonomous_limit_paise=100_000_000,  # ₹1,000,000
-        capabilities=["override_approval", "manual_takeover", "policy_exception", "strategy_review"],
-        color="#ec4899",  # pink
-        avatar_slug="manager-avatar",
-        desk_coordinates=(230, 360),
+    AgentId.ANALYTICS: AgentDefinition(
+        id=AgentId.ANALYTICS,
+        name="Analytics Agent",
+        role_title="Commerce & Metrics Tracker",
+        department="Performance Monitoring",
+        description="Tracks negotiation outcomes, deal conversion, discounts, and seller profit performance across all sessions.",
+        autonomous_limit_paise=0,  # Monitoring only
+        capabilities=["deal_metrics_tracking", "discount_variance_analysis", "conversion_reporting", "audit_logging"],
+        color="#8b5cf6",  # purple
+        avatar_slug="analytics-bot",
+        desk_coordinates=(645, 390),
     ),
 }
 
@@ -242,7 +233,7 @@ class AgentApproval:
     amount_paise: int
     reason: str
     risk_level: str = "medium"  # low, medium, high, critical
-    policy_limit_paise: int = 1_000_000  # Default ₹10,000 threshold
+    policy_limit_paise: int = 5_000_000  # Default ₹50,000 threshold
     status: str = "pending"  # pending, approved, rejected, taken_over
     params: dict[str, Any] = field(default_factory=dict)
     evidence: list[dict[str, Any]] = field(default_factory=list)

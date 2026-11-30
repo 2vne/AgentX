@@ -4,8 +4,8 @@ Guarantees:
 1. Deterministic pricing and policy validation control every monetary and stock decision.
 2. The LLM NEVER sets prices, overrides margins, or fabricates stock claims.
 3. Manipulation attempts are flagged and neutralized.
-4. Strict 10-round cutoff.
-5. Atomic stock deduction on deal closure prevents race conditions and overselling.
+4. Strict 10-round cutoff with advanced deadlock recovery.
+5. Atomic stock reservation and deduction prevent race conditions and overselling.
 6. Structured JSON v1.0 protocol compliance.
 """
 
@@ -20,6 +20,7 @@ from .protocol import (
     SellerPolicyStatus,
 )
 from .state import NegotiationStatus, transition_state
+from .deadlock import DeadlockManager, DeadlockType, RecoveryStrategy
 from ..agents.manipulation_defense import evaluate_manipulation
 from ..policies.engine import BusinessPolicyEngine
 from ..pricing.calculator import (
@@ -29,6 +30,8 @@ from ..pricing.calculator import (
 )
 from ..pricing.bundles import evaluate_bundle
 from ..store.db import Store
+from ..pixelcrew.models import AgentEvent, AgentId, EventType, utc_now_iso
+from ..pixelcrew.service import get_event_bus
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +40,7 @@ class NegotiationEngine:
     def __init__(self, store: Store):
         self.store = store
         self.policy_engine = BusinessPolicyEngine(store)
+        self.deadlock_manager = DeadlockManager(max_rounds=10)
 
     def process_round(
         self,
@@ -58,7 +62,7 @@ class NegotiationEngine:
         current_status = negotiation.get("status", "INITIATED")
 
         # Check if negotiation is already in terminal state
-        if current_status in ("AGREED", "REJECTED", "WALKED_AWAY", "EXPIRED"):
+        if current_status in ("AGREED", "ACCEPTED", "REJECTED", "WALKED_AWAY", "EXPIRED"):
             return SellerNegotiationResponse(
                 protocol_version="1.0",
                 negotiation_id=nid,
@@ -76,6 +80,25 @@ class NegotiationEngine:
             )
 
         # 1. Manipulation Defense
+        bus = get_event_bus()
+        try:
+            bus.publish_sync(
+                AgentEvent(
+                    id=f"ev_{nid}_{current_round}_neg_recv",
+                    timestamp=utc_now_iso(),
+                    agent_id=AgentId.NEGOTIATION,
+                    type=EventType.TASK_STARTED,
+                    message=f"Round {current_round}: Received buyer offer ({buyer_msg.action}) for {len(buyer_msg.items)} item(s)",
+                    task_id=nid,
+                    workflow_id=nid,
+                    speech_bubble=f"Evaluating incoming Round {current_round} offer...",
+                    metadata={"buyer_id": buyer_msg.buyer_id, "round": current_round},
+                ),
+                store=self.store,
+            )
+        except Exception as e:
+            logger.debug("PixelCrew event dispatch error: %s", e)
+
         manipulation_verdict = evaluate_manipulation(buyer_msg.message)
         if manipulation_verdict.detected:
             self.store.record_audit_event("MANIPULATION_ATTEMPT_DETECTED", nid, "manipulation_defense", {
@@ -85,7 +108,26 @@ class NegotiationEngine:
                 "buyer_message": buyer_msg.message,
             })
 
-        # 2. Extract Requested Items & Verify Product Catalogue
+        # 2. Deadlock Detection & Analysis
+        past_rounds = self.store.get_negotiation_rounds(nid)
+        active_products = self.store.list_products(active_only=True)
+        bundle_candidates = [
+            p for p in active_products
+            if p.get("is_bundle_eligible", 1) and p["id"] not in {it.product_id for it in buyer_msg.items}
+        ]
+        deadlock_analysis = self.deadlock_manager.analyze_history(
+            current_msg=buyer_msg,
+            rounds_history=past_rounds,
+            available_bundle_products=bundle_candidates,
+        )
+        if deadlock_analysis.deadlock_detected:
+            self.store.record_audit_event("DEADLOCK_DETECTED", nid, "deadlock_manager", {
+                "deadlock_type": deadlock_analysis.deadlock_type.value,
+                "recommended_strategy": deadlock_analysis.recommended_strategy.value,
+                "reason": deadlock_analysis.reason,
+            })
+
+        # 3. Extract Requested Items & Verify Product Catalogue & Stock
         evaluated_items = []
         total_offered_paise = 0
         total_floor_paise = 0
@@ -110,9 +152,16 @@ class NegotiationEngine:
             base = product["selling_price_paise"]
             min_margin = product.get("min_margin_pct", 0.15)
             max_discount = product.get("max_discount_pct", 0.25)
-            avail_stock = product.get("available_inventory", 0)
 
-            if avail_stock < req_item.quantity:
+            # Check effective stock accounting for active concurrent reservations
+            effective_avail_stock = self.store.get_effective_available_inventory(product["id"])
+            # If this negotiation already reserved some quantity, include that in effective availability
+            current_reserved_by_neg = 0
+            for r_item in self.store.list_reservations(status="ACTIVE", negotiation_id=nid):
+                if r_item.get("product_id") == product["id"]:
+                    current_reserved_by_neg += int(r_item.get("quantity", 0))
+
+            if (effective_avail_stock + current_reserved_by_neg) < req_item.quantity:
                 all_in_stock = False
 
             floor_unit = calculate_floor_price(cost, base, min_margin, max_discount)
@@ -136,7 +185,39 @@ class NegotiationEngine:
                 "cost_unit_paise": cost,
             })
 
-        # 3. Decision Logic
+        try:
+            bus.publish_sync(
+                AgentEvent(
+                    id=f"ev_{nid}_{current_round}_inv_check",
+                    timestamp=utc_now_iso(),
+                    agent_id=AgentId.INVENTORY,
+                    type=EventType.TOOL_CALLED,
+                    message=f"Round {current_round}: Stock check complete. All in stock: {all_in_stock}.",
+                    task_id=nid,
+                    workflow_id=nid,
+                    speech_bubble="Stock verified in inventory." if all_in_stock else "Insufficient stock available!",
+                    metadata={"all_in_stock": all_in_stock},
+                ),
+                store=self.store,
+            )
+            bus.publish_sync(
+                AgentEvent(
+                    id=f"ev_{nid}_{current_round}_price_check",
+                    timestamp=utc_now_iso(),
+                    agent_id=AgentId.PRICING,
+                    type=EventType.TOOL_CALLED,
+                    message=f"Round {current_round}: Evaluated floor ₹{total_floor_paise/100:,.0f} vs offered ₹{total_offered_paise/100:,.0f}.",
+                    task_id=nid,
+                    workflow_id=nid,
+                    speech_bubble=f"Floor: ₹{total_floor_paise/100:,.0f} | Target: ₹{total_base_paise/100:,.0f}",
+                    metadata={"floor_paise": total_floor_paise, "offered_paise": total_offered_paise},
+                ),
+                store=self.store,
+            )
+        except Exception as e:
+            logger.debug("PixelCrew event dispatch error: %s", e)
+
+        # 4. Decision Logic with Deadlock Recovery
         seller_decision = "COUNTEROFFER"
         seller_items: list[ProtocolItem] = []
         seller_total_counter_paise = 0
@@ -147,10 +228,10 @@ class NegotiationEngine:
             seller_decision = "WALK_AWAY" if buyer_msg.action == "WALK_AWAY" else "REJECT"
             seller_reason = "Negotiation terminated by buyer."
             seller_items = buyer_msg.items
+            self.store.release_reservation(negotiation_id=nid)
 
-        # Case B: Round limit reached
+        # Case B: Round limit reached (Round 10)
         elif current_round >= 10:
-            # Final round: if buyer offered above floor, accept; else walk away
             if total_offered_paise >= total_floor_paise and all_in_stock:
                 seller_decision = "ACCEPT"
                 seller_reason = "Final round reached. The offer meets our minimum thresholds; deal accepted."
@@ -160,14 +241,16 @@ class NegotiationEngine:
                 seller_decision = "WALK_AWAY"
                 seller_reason = "Final round (Round 10) reached without mutual agreement on permissible terms."
                 seller_items = buyer_msg.items
+                self.store.release_reservation(negotiation_id=nid)
 
         # Case C: Stock unavailable
         elif not all_in_stock:
             seller_decision = "REJECT"
             seller_reason = "Requested quantity exceeds our currently verified available inventory."
             seller_items = buyer_msg.items
+            self.store.release_reservation(negotiation_id=nid)
 
-        # Case D: Buyer offered acceptable price (>= floor and reasonable concession)
+        # Case D: Buyer accepted or offered list/target price
         elif buyer_msg.action == "ACCEPT" and total_offered_paise >= total_floor_paise:
             seller_decision = "ACCEPT"
             seller_reason = "Deal agreed and confirmed on mutually accepted terms."
@@ -195,17 +278,14 @@ class NegotiationEngine:
             ]
             seller_total_counter_paise = total_offered_paise
 
-        # Case E: Buyer offered between floor and base price
+        # Case E: Buyer offered above floor price
         elif total_offered_paise >= total_floor_paise:
-            # We can counteroffer slightly above floor or accept if late round
-            if current_round >= 4:
-                # Accept if buyer is persistent and offer is above floor
+            if current_round >= 4 or deadlock_analysis.recommended_strategy == RecoveryStrategy.FINAL_OFFER:
                 seller_decision = "ACCEPT"
                 seller_reason = "After multi-round evaluation, your proposed terms are accepted."
                 seller_items = buyer_msg.items
                 seller_total_counter_paise = total_offered_paise
             else:
-                # Counteroffer halfway between buyer offer and base price
                 seller_decision = "COUNTEROFFER"
                 seller_items = []
                 for item_eval in evaluated_items:
@@ -214,8 +294,12 @@ class NegotiationEngine:
                     offered = item_eval["offered_unit_paise"]
                     target = item_eval["volume_target_paise"]
                     floor = item_eval["floor_unit_paise"]
-                    # Midpoint counter
                     counter_unit = max(floor, (offered + target) // 2)
+
+                    # Deadlock sweetening: if spread plateau, concede 1% towards floor
+                    if deadlock_analysis.recommended_strategy == RecoveryStrategy.SWEETEN_COUNTEROFFER:
+                        counter_unit = max(floor, int(counter_unit * 0.99))
+
                     seller_total_counter_paise += counter_unit * qty
                     seller_items.append(
                         ProtocolItem(
@@ -225,16 +309,34 @@ class NegotiationEngine:
                         )
                     )
                 seller_reason = f"We can offer a preferred rate of ₹{seller_total_counter_paise/100:,.2f} for this order."
+                if deadlock_analysis.deadlock_detected:
+                    seller_reason += f" [{deadlock_analysis.reason}]"
 
         # Case F: Buyer offered below floor price
         else:
-            # If manipulative and lowballing severely (< 60% of floor) on round >= 3, walk away
             if manipulation_verdict.detected and total_offered_paise < (total_floor_paise * 0.6) and current_round >= 3:
                 seller_decision = "WALK_AWAY"
                 seller_reason = "We cannot accommodate terms that breach non-negotiable cost floors."
                 seller_items = buyer_msg.items
+                self.store.release_reservation(negotiation_id=nid)
+            elif current_round >= 8 or deadlock_analysis.recommended_strategy == RecoveryStrategy.FINAL_OFFER:
+                # Issue final take-it-or-leave-it floor counteroffer
+                seller_decision = "COUNTEROFFER"
+                seller_items = []
+                for item_eval in evaluated_items:
+                    p = item_eval["product"]
+                    qty = item_eval["quantity"]
+                    floor = item_eval["floor_unit_paise"]
+                    seller_total_counter_paise += floor * qty
+                    seller_items.append(
+                        ProtocolItem(
+                            product_id=p["id"],
+                            quantity=qty,
+                            offered_unit_price=f"{floor / 100:.2f}",
+                        )
+                    )
+                seller_reason = f"FINAL OFFER: The lowest permissible price is ₹{seller_total_counter_paise/100:,.2f}."
             else:
-                # Counteroffer at our floor/volume target price
                 seller_decision = "COUNTEROFFER"
                 seller_items = []
                 for item_eval in evaluated_items:
@@ -252,15 +354,20 @@ class NegotiationEngine:
                         )
                     )
                 seller_reason = f"The minimum permissible price for this specification and quantity is ₹{seller_total_counter_paise/100:,.2f}."
+                if deadlock_analysis.recommended_strategy == RecoveryStrategy.SUGGEST_BUNDLE and deadlock_analysis.suggested_bundle_product_id:
+                    bp = self.store.get_product(deadlock_analysis.suggested_bundle_product_id)
+                    if bp:
+                        seller_reason += f" Recommendation: Bundle with '{bp['name']}' to qualify for an extra bundle discount."
 
-        # 4. Deterministic Policy Validation
-        policy_items = []
-        for s_item in seller_items:
-            policy_items.append({
+        # 5. Deterministic Policy Validation
+        policy_items = [
+            {
                 "product_id": s_item.product_id,
                 "quantity": s_item.quantity,
                 "offered_unit_price_paise": s_item.price_in_paise,
-            })
+            }
+            for s_item in seller_items
+        ]
 
         policy_result = self.policy_engine.validate_negotiation_action(
             current_round=current_round,
@@ -275,11 +382,12 @@ class NegotiationEngine:
             if not policy_result.inventory_available:
                 seller_decision = "REJECT"
                 seller_reason = "Item quantity exceeds available stock."
+                self.store.release_reservation(negotiation_id=nid)
             elif not policy_result.round_limit_respected:
                 seller_decision = "WALK_AWAY"
                 seller_reason = "Negotiation exceeded 10 rounds limit."
+                self.store.release_reservation(negotiation_id=nid)
             else:
-                # Force counteroffer to floor
                 seller_decision = "COUNTEROFFER"
                 seller_items = []
                 seller_total_counter_paise = 0
@@ -297,14 +405,44 @@ class NegotiationEngine:
                     )
                 seller_reason = f"Policy-verified counteroffer: ₹{seller_total_counter_paise/100:,.2f}."
 
-            # Re-validate safe override
             policy_result = self.policy_engine.validate_negotiation_action(
                 current_round=current_round,
                 items=[{"product_id": it.product_id, "quantity": it.quantity, "offered_unit_price_paise": it.price_in_paise} for it in seller_items],
                 proposed_decision=seller_decision,
             )
 
-        # 5. Deal Closure & Atomic Stock Deduction (if ACCEPT)
+        try:
+            bus.publish_sync(
+                AgentEvent(
+                    id=f"ev_{nid}_{current_round}_sec_check",
+                    timestamp=utc_now_iso(),
+                    agent_id=AgentId.SECURITY,
+                    type=EventType.TOOL_CALLED if (not manipulation_verdict.detected and policy_result.valid) else EventType.ESCALATED,
+                    message=f"Round {current_round}: Security audit. Manipulation: {manipulation_verdict.detected}, Policy: {'Valid' if policy_result.valid else 'Violation'}.",
+                    task_id=nid,
+                    workflow_id=nid,
+                    speech_bubble="Policy rules passed." if policy_result.valid else "Policy violation caught!",
+                    metadata={"manipulation_detected": manipulation_verdict.detected, "policy_valid": policy_result.valid},
+                ),
+                store=self.store,
+            )
+        except Exception as e:
+            logger.debug("PixelCrew event dispatch error: %s", e)
+
+        # 6. Manage Stock Reservations on Active Counteroffer
+        if seller_decision == "COUNTEROFFER":
+            for s_item in seller_items:
+                try:
+                    self.store.create_reservation(
+                        negotiation_id=nid,
+                        product_id=s_item.product_id,
+                        quantity=s_item.quantity,
+                        duration_seconds=300,
+                    )
+                except Exception as e:
+                    logger.warning("Reservation notice: %s", e)
+
+        # 7. Deal Closure & Atomic Stock Deduction (if ACCEPT)
         next_action: Any = "AWAIT_BUYER"
         agreed_value = None
         agreed_profit = None
@@ -314,12 +452,13 @@ class NegotiationEngine:
             agreed_value = seller_total_counter_paise or total_offered_paise
             agreed_profit, agreed_margin = calculate_profit_and_margin(total_cost_paise, agreed_value)
 
-            # Atomic Inventory Deduction
+            # Atomic Inventory Deduction & Consume Reservation
             deduct_tuples = [(it.product_id, it.quantity) for it in seller_items]
             try:
                 self.store.deduct_inventory_atomic(deduct_tuples, reference_id=nid)
+                self.store.consume_reservation(nid)
             except ValueError as e:
-                # Race condition handled safely!
+                self.store.release_reservation(negotiation_id=nid)
                 return self._build_terminal_response(
                     nid=nid,
                     round_num=current_round,
@@ -329,7 +468,7 @@ class NegotiationEngine:
                     policy_valid=False,
                 )
 
-            # Record Deal
+            # Idempotent Record Deal
             self.store.create_deal(
                 negotiation_id=nid,
                 buyer_id=buyer_msg.buyer_id,
@@ -342,8 +481,9 @@ class NegotiationEngine:
 
         elif seller_decision in ("REJECT", "WALK_AWAY"):
             next_action = "TERMINATED"
+            self.store.release_reservation(negotiation_id=nid)
 
-        # 6. Update Negotiation State Machine
+        # 8. Update Negotiation State Machine
         transition = transition_state(
             current_status=current_status,
             decision=seller_decision,
@@ -363,7 +503,7 @@ class NegotiationEngine:
             manipulation_detected=1 if manipulation_verdict.detected else 0,
         )
 
-        # 7. Record Negotiation Round in History
+        # 9. Record Negotiation Round in History
         self.store.record_negotiation_round(
             negotiation_id=nid,
             round_num=current_round,
@@ -376,6 +516,38 @@ class NegotiationEngine:
             policy_validation=policy_result.model_dump(),
             manipulation_flags=manipulation_verdict.flags,
         )
+
+        try:
+            bus.publish_sync(
+                AgentEvent(
+                    id=f"ev_{nid}_{current_round}_neg_decision",
+                    timestamp=utc_now_iso(),
+                    agent_id=AgentId.NEGOTIATION,
+                    type=EventType.ACTION_COMPLETED if seller_decision in ("ACCEPT", "COUNTEROFFER") else EventType.TASK_FAILED,
+                    message=f"Round {current_round}: Dispatched {seller_decision}. {seller_reason}",
+                    task_id=nid,
+                    workflow_id=nid,
+                    speech_bubble=f"Dispatched {seller_decision}.",
+                    metadata={"decision": seller_decision, "counter_paise": seller_total_counter_paise},
+                ),
+                store=self.store,
+            )
+            bus.publish_sync(
+                AgentEvent(
+                    id=f"ev_{nid}_{current_round}_analytics_log",
+                    timestamp=utc_now_iso(),
+                    agent_id=AgentId.ANALYTICS,
+                    type=EventType.TASK_COMPLETED,
+                    message=f"Round {current_round}: Analytics recorded. Status={new_status}, Value=₹{(agreed_value or seller_total_counter_paise)/100:,.0f}.",
+                    task_id=nid,
+                    workflow_id=nid,
+                    speech_bubble="Metrics & outcomes updated.",
+                    metadata={"status": new_status, "agreed_value": agreed_value},
+                ),
+                store=self.store,
+            )
+        except Exception as e:
+            logger.debug("PixelCrew event dispatch error: %s", e)
 
         return SellerNegotiationResponse(
             protocol_version="1.0",
@@ -402,6 +574,7 @@ class NegotiationEngine:
         items: list[ProtocolItem],
         policy_valid: bool,
     ) -> SellerNegotiationResponse:
+        self.store.release_reservation(negotiation_id=nid)
         return SellerNegotiationResponse(
             protocol_version="1.0",
             negotiation_id=nid,
@@ -417,3 +590,4 @@ class NegotiationEngine:
             ),
             next_action="TERMINATED",
         )
+

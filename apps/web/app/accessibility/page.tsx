@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { GlassPanel, SectionHeading } from "@/components/ui/Glass";
 
 export const metadata: Metadata = {
-  title: "Accessibility statement — FinPilot",
+  title: "Accessibility statement — PixelCrew",
   description:
-    "FinPilot's conformance target, the standards applied, what has been verified, and the limitations we know about.",
+    "PixelCrew's conformance target, the standards applied, what has been verified, and the limitations we know about.",
 };
 
 function Panel({
@@ -32,14 +32,14 @@ export default function AccessibilityPage() {
         <p className="max-w-2xl text-[var(--fg-muted)]">
           Financial software that a blind person cannot operate is financial
           software that excludes them from their own money. This page states
-          what FinPilot targets, what has actually been checked, and what has
+          what PixelCrew targets, what has actually been checked, and what has
           not.
         </p>
       </div>
 
       <Panel title="Conformance target">
         <p>
-          FinPilot targets <strong className="text-[var(--fg)]">WCAG 2.1 Level AA</strong>,
+          PixelCrew targets <strong className="text-[var(--fg)]">WCAG 2.1 Level AA</strong>,
           and is built to align with <strong className="text-[var(--fg)]">IS 17802</strong>{" "}
           (the Indian standard for ICT accessibility) and{" "}
           <strong className="text-[var(--fg)]">GIGW 3.0</strong>.
@@ -140,7 +140,7 @@ export default function AccessibilityPage() {
 
       <Panel title="Feedback">
         <p>
-          If any part of FinPilot is unusable for you, that is a defect and we
+          If any part of PixelCrew is unusable for you, that is a defect and we
           want to hear about it. Raise an issue on the project repository, or
           contact the maintainer directly. Accessibility reports are treated as
           bugs, not as feature requests.

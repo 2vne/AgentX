@@ -55,12 +55,11 @@ const IDLE_ANIM_KEYS = new Set([
 
 // Map agent IDs to avatar files
 const AGENT_AVATAR_MAP: Record<AgentId, string> = {
-  finance: "avatar_0.webp",
-  risk: "avatar_1.webp",
-  operations: "avatar_2.webp",
-  support: "avatar_3.webp",
-  sales: "avatar_4.webp",
-  human_manager: "avatar_5.webp",
+  negotiation: "avatar_0.webp",
+  pricing: "avatar_1.webp",
+  inventory: "avatar_2.webp",
+  security: "avatar_3.webp",
+  analytics: "avatar_4.webp",
 };
 
 // Seat direction/pose config from pixel-agent-desk
@@ -957,9 +956,9 @@ export function PixelDeskOffice({
           ctx.fillRect(-2, -3, 4, 6);
         } else if (fx.type === "focus") {
           ctx.fillStyle = fx.color || "#00f0ff";
-          ctx.font = "bold 8px monospace";
-          ctx.textAlign = "center";
-          ctx.fillText("✦", 0, 0);
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
         } else if (fx.type === "warning") {
           ctx.fillStyle = "#ffe600";
           ctx.strokeStyle = "#000";
@@ -1059,7 +1058,7 @@ export function PixelDeskOffice({
     <div className="relative w-full aspect-[864/800] overflow-hidden border-2 border-zinc-800 bg-[#141b24] shadow-inner select-none">
       {loading && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#070b12]/90 text-[#00ff66] pixel-font text-xs">
-          <span className="animate-spin text-lg mb-2">◰</span>
+          <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-2" />
           <span>LOADING PIXEL-AGENT-DESK OFFICE ASSETS...</span>
         </div>
       )}

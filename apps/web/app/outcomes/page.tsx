@@ -72,7 +72,7 @@ export default function OutcomesPage() {
       type: "refund",
       amount_rupees: 25000,
       workflow_id: "wf_dispute_48291",
-      assigned_agent: "operations",
+      assigned_agent: "inventory",
       status: "Verified & Credited",
       evidence: "Risk Score 90/100, 5.5x historical merchant spend spike, Human Manager approval",
       date: "2026-09-25",
@@ -83,7 +83,7 @@ export default function OutcomesPage() {
       type: "savings",
       amount_rupees: 14500,
       workflow_id: "wf_sales_opt",
-      assigned_agent: "sales",
+      assigned_agent: "negotiation",
       status: "Annualized Projection",
       evidence: "Audit of 4 inactive streaming & gym e-mandates with zero recent logins",
       date: "2026-09-24",
@@ -94,7 +94,7 @@ export default function OutcomesPage() {
       type: "risk_mitigation",
       amount_rupees: 18499,
       workflow_id: "wf_risk_spike",
-      assigned_agent: "risk",
+      assigned_agent: "security",
       status: "Flagged & Blocked",
       evidence: "Budget Guard cooldown triggered on unauthorized checkout attempt",
       date: "2026-09-23",
@@ -105,7 +105,7 @@ export default function OutcomesPage() {
       type: "goal_created",
       amount_rupees: 500000,
       workflow_id: "wf_goal_car",
-      assigned_agent: "finance",
+      assigned_agent: "pricing",
       status: "Ledger Staged",
       evidence: "Monthly surplus allocation mapped to 2027 milestone without deficit",
       date: "2026-09-22",
@@ -118,7 +118,9 @@ export default function OutcomesPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-5 backdrop-blur-[var(--glass-blur)] shadow-lg">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl">💰</span>
+            <span className="rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-xs font-bold text-emerald-400 font-mono">
+              FINANCE
+            </span>
             <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--fg)]">
               Financial Command Center & Outcomes
             </h1>
@@ -136,19 +138,19 @@ export default function OutcomesPage() {
             href="/simulate"
             className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500 pixel-font shadow"
           >
-            🧪 WHAT-IF SIMULATOR
+            WHAT-IF SIMULATOR
           </Link>
           <Link
             href="/analytics"
             className="rounded-xl border border-zinc-700 bg-zinc-800/80 px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 pixel-font"
           >
-            📊 AGENT OBSERVABILITY
+            AGENT OBSERVABILITY
           </Link>
           <Link
             href="/office"
             className="rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-fg)] hover:opacity-90 pixel-font"
           >
-            🏢 PIXEL OFFICE
+            PIXEL OFFICE
           </Link>
         </div>
       </div>

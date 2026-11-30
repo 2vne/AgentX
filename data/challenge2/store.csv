@@ -1,0 +1,101 @@
+id,sku,name,category,cost_price_paise,selling_price_paise,available_inventory
+ST-001,SKU-CLO-001,Enterprise Cloud Infrastructure Unit 1,Cloud Infrastructure,11341800,15604666,188
+ST-002,SKU-HAR-002,Enterprise Hardware & Networking Unit 2,Hardware & Networking,8907900,11969693,345
+ST-003,SKU-CLO-003,Enterprise Cloud Infrastructure Unit 3,Cloud Infrastructure,8490600,10846949,189
+ST-004,SKU-OFF-004,Enterprise Office Workstations Unit 4,Office Workstations,12092200,17707133,235
+ST-005,SKU-CLO-005,Enterprise Cloud Infrastructure Unit 5,Cloud Infrastructure,6620700,8531068,201
+ST-006,SKU-HAR-006,Enterprise Hardware & Networking Unit 6,Hardware & Networking,2749500,3457280,37
+ST-007,SKU-HAR-007,Enterprise Hardware & Networking Unit 7,Hardware & Networking,4371200,6950830,429
+ST-008,SKU-ENT-008,Enterprise Enterprise Software Unit 8,Enterprise Software,860000,1155168,421
+ST-009,SKU-CLO-009,Enterprise Cloud Infrastructure Unit 9,Cloud Infrastructure,8498400,11787183,21
+ST-010,SKU-ENT-010,Enterprise Enterprise Software Unit 10,Enterprise Software,5979000,9097726,118
+ST-011,SKU-HAR-011,Enterprise Hardware & Networking Unit 11,Hardware & Networking,14824100,21030626,142
+ST-012,SKU-OFF-012,Enterprise Office Workstations Unit 12,Office Workstations,13162200,19273110,82
+ST-013,SKU-CLO-013,Enterprise Cloud Infrastructure Unit 13,Cloud Infrastructure,10372500,14994819,349
+ST-014,SKU-OFF-014,Enterprise Office Workstations Unit 14,Office Workstations,1639800,2146898,40
+ST-015,SKU-ENT-015,Enterprise Enterprise Software Unit 15,Enterprise Software,5761100,8912888,326
+ST-016,SKU-ENT-016,Enterprise Enterprise Software Unit 16,Enterprise Software,1891500,2635470,493
+ST-017,SKU-CLO-017,Enterprise Cloud Infrastructure Unit 17,Cloud Infrastructure,2245800,3057598,148
+ST-018,SKU-ENT-018,Enterprise Enterprise Software Unit 18,Enterprise Software,3328300,4079785,454
+ST-019,SKU-AI -019,Enterprise AI Compute Unit 19,AI Compute,6559900,10852755,270
+ST-020,SKU-CLO-020,Enterprise Cloud Infrastructure Unit 20,Cloud Infrastructure,8769400,12292844,315
+ST-021,SKU-OFF-021,Enterprise Office Workstations Unit 21,Office Workstations,2807400,3603905,266
+ST-022,SKU-AI -022,Enterprise AI Compute Unit 22,AI Compute,1063300,1310686,482
+ST-023,SKU-OFF-023,Enterprise Office Workstations Unit 23,Office Workstations,8493400,11375881,211
+ST-024,SKU-HAR-024,Enterprise Hardware & Networking Unit 24,Hardware & Networking,981600,1319872,190
+ST-025,SKU-ENT-025,Enterprise Enterprise Software Unit 25,Enterprise Software,8425300,10969943,266
+ST-026,SKU-ENT-026,Enterprise Enterprise Software Unit 26,Enterprise Software,2125500,3115081,459
+ST-027,SKU-AI -027,Enterprise AI Compute Unit 27,AI Compute,1272400,2078100,495
+ST-028,SKU-ENT-028,Enterprise Enterprise Software Unit 28,Enterprise Software,6413500,8153194,469
+ST-029,SKU-AI -029,Enterprise AI Compute Unit 29,AI Compute,4098200,5118366,205
+ST-030,SKU-OFF-030,Enterprise Office Workstations Unit 30,Office Workstations,6461800,8873823,303
+ST-031,SKU-HAR-031,Enterprise Hardware & Networking Unit 31,Hardware & Networking,11679500,19257790,475
+ST-032,SKU-OFF-032,Enterprise Office Workstations Unit 32,Office Workstations,9132000,12662531,77
+ST-033,SKU-HAR-033,Enterprise Hardware & Networking Unit 33,Hardware & Networking,4132700,5970615,360
+ST-034,SKU-HAR-034,Enterprise Hardware & Networking Unit 34,Hardware & Networking,4120400,5479107,371
+ST-035,SKU-OFF-035,Enterprise Office Workstations Unit 35,Office Workstations,4045500,5577031,475
+ST-036,SKU-HAR-036,Enterprise Hardware & Networking Unit 36,Hardware & Networking,4643100,6189555,295
+ST-037,SKU-OFF-037,Enterprise Office Workstations Unit 37,Office Workstations,3603400,4622764,439
+ST-038,SKU-HAR-038,Enterprise Hardware & Networking Unit 38,Hardware & Networking,1272800,1953332,460
+ST-039,SKU-AI -039,Enterprise AI Compute Unit 39,AI Compute,11280700,14975770,391
+ST-040,SKU-ENT-040,Enterprise Enterprise Software Unit 40,Enterprise Software,4483400,6912466,64
+ST-041,SKU-HAR-041,Enterprise Hardware & Networking Unit 41,Hardware & Networking,5343000,6561976,323
+ST-042,SKU-OFF-042,Enterprise Office Workstations Unit 42,Office Workstations,7495600,10914327,323
+ST-043,SKU-HAR-043,Enterprise Hardware & Networking Unit 43,Hardware & Networking,6586500,8562800,23
+ST-044,SKU-ENT-044,Enterprise Enterprise Software Unit 44,Enterprise Software,2583400,3863843,254
+ST-045,SKU-HAR-045,Enterprise Hardware & Networking Unit 45,Hardware & Networking,13668100,21563633,250
+ST-046,SKU-ENT-046,Enterprise Enterprise Software Unit 46,Enterprise Software,5322800,8415074,261
+ST-047,SKU-AI -047,Enterprise AI Compute Unit 47,AI Compute,4104800,5235934,125
+ST-048,SKU-CLO-048,Enterprise Cloud Infrastructure Unit 48,Cloud Infrastructure,11210900,17199869,17
+ST-049,SKU-ENT-049,Enterprise Enterprise Software Unit 49,Enterprise Software,11327700,14691492,353
+ST-050,SKU-HAR-050,Enterprise Hardware & Networking Unit 50,Hardware & Networking,5862400,7278415,484
+ST-051,SKU-AI -051,Enterprise AI Compute Unit 51,AI Compute,13343500,19955278,453
+ST-052,SKU-AI -052,Enterprise AI Compute Unit 52,AI Compute,6969200,9600272,407
+ST-053,SKU-CLO-053,Enterprise Cloud Infrastructure Unit 53,Cloud Infrastructure,10471200,15828143,211
+ST-054,SKU-OFF-054,Enterprise Office Workstations Unit 54,Office Workstations,14555000,20661530,458
+ST-055,SKU-CLO-055,Enterprise Cloud Infrastructure Unit 55,Cloud Infrastructure,14148500,17775604,243
+ST-056,SKU-CLO-056,Enterprise Cloud Infrastructure Unit 56,Cloud Infrastructure,6941400,9833607,212
+ST-057,SKU-CLO-057,Enterprise Cloud Infrastructure Unit 57,Cloud Infrastructure,10655400,15082975,332
+ST-058,SKU-CLO-058,Enterprise Cloud Infrastructure Unit 58,Cloud Infrastructure,5476800,7245014,213
+ST-059,SKU-ENT-059,Enterprise Enterprise Software Unit 59,Enterprise Software,7995000,11127292,226
+ST-060,SKU-ENT-060,Enterprise Enterprise Software Unit 60,Enterprise Software,1929900,2888162,472
+ST-061,SKU-HAR-061,Enterprise Hardware & Networking Unit 61,Hardware & Networking,12652400,19849286,241
+ST-062,SKU-CLO-062,Enterprise Cloud Infrastructure Unit 62,Cloud Infrastructure,13624400,17135406,408
+ST-063,SKU-OFF-063,Enterprise Office Workstations Unit 63,Office Workstations,14823700,18758655,221
+ST-064,SKU-ENT-064,Enterprise Enterprise Software Unit 64,Enterprise Software,12319700,15125116,242
+ST-065,SKU-OFF-065,Enterprise Office Workstations Unit 65,Office Workstations,5793500,9257168,56
+ST-066,SKU-ENT-066,Enterprise Enterprise Software Unit 66,Enterprise Software,8995400,13469753,474
+ST-067,SKU-HAR-067,Enterprise Hardware & Networking Unit 67,Hardware & Networking,3738600,4673612,371
+ST-068,SKU-AI -068,Enterprise AI Compute Unit 68,AI Compute,10014300,12498618,372
+ST-069,SKU-AI -069,Enterprise AI Compute Unit 69,AI Compute,13913000,20300752,91
+ST-070,SKU-AI -070,Enterprise AI Compute Unit 70,AI Compute,14926900,20273774,403
+ST-071,SKU-HAR-071,Enterprise Hardware & Networking Unit 71,Hardware & Networking,9286800,13350932,347
+ST-072,SKU-HAR-072,Enterprise Hardware & Networking Unit 72,Hardware & Networking,4749900,7553192,101
+ST-073,SKU-CLO-073,Enterprise Cloud Infrastructure Unit 73,Cloud Infrastructure,11499000,15286622,383
+ST-074,SKU-AI -074,Enterprise AI Compute Unit 74,AI Compute,8070200,11830009,70
+ST-075,SKU-HAR-075,Enterprise Hardware & Networking Unit 75,Hardware & Networking,5817600,7101365,401
+ST-076,SKU-ENT-076,Enterprise Enterprise Software Unit 76,Enterprise Software,820000,1140316,447
+ST-077,SKU-AI -077,Enterprise AI Compute Unit 77,AI Compute,14747500,22958310,321
+ST-078,SKU-AI -078,Enterprise AI Compute Unit 78,AI Compute,6735800,8721878,347
+ST-079,SKU-AI -079,Enterprise AI Compute Unit 79,AI Compute,12394400,16984058,50
+ST-080,SKU-OFF-080,Enterprise Office Workstations Unit 80,Office Workstations,672300,877489,290
+ST-081,SKU-ENT-081,Enterprise Enterprise Software Unit 81,Enterprise Software,5943000,7343947,85
+ST-082,SKU-CLO-082,Enterprise Cloud Infrastructure Unit 82,Cloud Infrastructure,9649300,11884525,447
+ST-083,SKU-CLO-083,Enterprise Cloud Infrastructure Unit 83,Cloud Infrastructure,8323400,11140116,54
+ST-084,SKU-CLO-084,Enterprise Cloud Infrastructure Unit 84,Cloud Infrastructure,3354400,4605987,101
+ST-085,SKU-HAR-085,Enterprise Hardware & Networking Unit 85,Hardware & Networking,7954800,11603356,364
+ST-086,SKU-OFF-086,Enterprise Office Workstations Unit 86,Office Workstations,5150900,8480027,393
+ST-087,SKU-OFF-087,Enterprise Office Workstations Unit 87,Office Workstations,9942100,16164059,57
+ST-088,SKU-ENT-088,Enterprise Enterprise Software Unit 88,Enterprise Software,8962500,12129275,204
+ST-089,SKU-CLO-089,Enterprise Cloud Infrastructure Unit 89,Cloud Infrastructure,11702000,18443685,43
+ST-090,SKU-ENT-090,Enterprise Enterprise Software Unit 90,Enterprise Software,12842100,16247597,365
+ST-091,SKU-ENT-091,Enterprise Enterprise Software Unit 91,Enterprise Software,9130000,12967858,278
+ST-092,SKU-HAR-092,Enterprise Hardware & Networking Unit 92,Hardware & Networking,5980100,8725637,65
+ST-093,SKU-OFF-093,Enterprise Office Workstations Unit 93,Office Workstations,14366000,23831390,257
+ST-094,SKU-OFF-094,Enterprise Office Workstations Unit 94,Office Workstations,8028400,11057667,444
+ST-095,SKU-ENT-095,Enterprise Enterprise Software Unit 95,Enterprise Software,7306800,10372878,329
+ST-096,SKU-ENT-096,Enterprise Enterprise Software Unit 96,Enterprise Software,3900300,5695064,264
+ST-097,SKU-OFF-097,Enterprise Office Workstations Unit 97,Office Workstations,13547900,19037333,102
+ST-098,SKU-OFF-098,Enterprise Office Workstations Unit 98,Office Workstations,6600600,9939003,109
+ST-099,SKU-CLO-099,Enterprise Cloud Infrastructure Unit 99,Cloud Infrastructure,3598700,4417084,330
+ST-100,SKU-CLO-100,Enterprise Cloud Infrastructure Unit 100,Cloud Infrastructure,5935000,9214467,222

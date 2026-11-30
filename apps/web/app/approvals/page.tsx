@@ -68,7 +68,7 @@ export default function ApprovalsPage() {
     switch (level.toLowerCase()) {
       case "high":
       case "critical":
-        return "bg-rose-500/20 text-rose-400 border-rose-500/40 animate-pulse";
+        return "bg-rose-500/20 text-rose-400 border-rose-500/40";
       case "medium":
         return "bg-amber-500/20 text-amber-400 border-amber-500/40";
       default:
@@ -82,7 +82,9 @@ export default function ApprovalsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-5 backdrop-blur-[var(--glass-blur)] shadow-lg">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl">🚨</span>
+            <span className="rounded bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-xs font-bold text-rose-400 font-mono">
+              REVIEW REQUIRED
+            </span>
             <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--fg)]">
               Human Manager Approval Center
             </h1>
@@ -100,13 +102,13 @@ export default function ApprovalsPage() {
             href="/office"
             className="rounded-xl border border-zinc-700 bg-zinc-800/80 px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 pixel-font"
           >
-            🏢 BACK TO OFFICE
+            BACK TO OFFICE
           </Link>
           <button
             onClick={loadApprovals}
             className="rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-fg)] hover:opacity-90 pixel-font"
           >
-            ↺ REFRESH
+            REFRESH
           </button>
         </div>
       </div>
@@ -115,7 +117,7 @@ export default function ApprovalsPage() {
       {statusMessage && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-800 bg-emerald-950/60 px-4 py-2.5 text-xs text-emerald-300">
           <span>{statusMessage}</span>
-          <button onClick={() => setStatusMessage(null)} className="text-emerald-400 hover:text-white">✕</button>
+          <button onClick={() => setStatusMessage(null)} className="text-emerald-400 hover:text-white font-mono">Dismiss</button>
         </div>
       )}
 
@@ -126,7 +128,7 @@ export default function ApprovalsPage() {
         </div>
       ) : approvals.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-zinc-800 p-12 text-center bg-zinc-900/20">
-          <span className="text-3xl mb-2 block">✓</span>
+          <span className="text-xs uppercase tracking-wider text-emerald-400 mb-2 block font-mono">STATUS: OK</span>
           <h3 className="font-bold text-lg text-zinc-200">All Operations Clear</h3>
           <p className="mt-1 text-xs text-zinc-400 max-w-md mx-auto">
             No pending human approvals. High-value transactions or risk-flagged actions will appear here for review.
@@ -264,7 +266,7 @@ export default function ApprovalsPage() {
                       onClick={() => handleDecision(appr.id, "approve")}
                       className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-lg hover:bg-emerald-500 transition-all pixel-font"
                     >
-                      ✓ APPROVE OPERATION
+                      APPROVE OPERATION
                     </button>
 
                     {/* Reject Button */}
@@ -272,7 +274,7 @@ export default function ApprovalsPage() {
                       onClick={() => setRejectingApprovalId(appr.id)}
                       className="rounded-xl bg-rose-900/80 border border-rose-700 px-4 py-2 text-xs font-bold text-rose-200 hover:bg-rose-800 transition-all pixel-font"
                     >
-                      ✕ REJECT
+                      REJECT
                     </button>
 
                     {/* Take Over Button */}
@@ -280,7 +282,7 @@ export default function ApprovalsPage() {
                       onClick={() => handleDecision(appr.id, "takeover", "Manager took direct control of dispute")}
                       className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-black hover:bg-amber-500 transition-all pixel-font"
                     >
-                      ⚡ TAKE OVER
+                      TAKE OVER
                     </button>
                   </div>
                 </div>

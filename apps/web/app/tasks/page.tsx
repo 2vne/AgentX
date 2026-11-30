@@ -102,7 +102,7 @@ export default function TasksPage() {
       });
       loadTasks();
       if (selectedTask?.id === taskId) {
-        handleSelectTask({ ...selectedTask, status: "taken_over", assigned_agent: "human_manager" });
+        handleSelectTask({ ...selectedTask, status: "taken_over", assigned_agent: "security" });
       }
     } catch (err) {
       console.error("Takeover failed:", err);
@@ -145,12 +145,11 @@ export default function TasksPage() {
 
   const getAgentColor = (agentId: string) => {
     switch (agentId) {
-      case "finance": return "#3b82f6";
-      case "support": return "#10b981";
-      case "operations": return "#8b5cf6";
-      case "sales": return "#f59e0b";
-      case "risk": return "#ef4444";
-      case "human_manager": return "#ec4899";
+      case "negotiation": return "#3b82f6";
+      case "pricing": return "#10b981";
+      case "inventory": return "#f59e0b";
+      case "security": return "#ef4444";
+      case "analytics": return "#8b5cf6";
       default: return "#71717a";
     }
   };
@@ -161,7 +160,9 @@ export default function TasksPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-5 backdrop-blur-[var(--glass-blur)] shadow-lg">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl">📋</span>
+            <span className="rounded bg-blue-500/20 border border-blue-500/40 px-2 py-0.5 text-xs font-bold text-blue-400 font-mono">
+              BOARD
+            </span>
             <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--fg)]">
               Workflow & Task Board
             </h1>
@@ -289,7 +290,7 @@ export default function TasksPage() {
                       {/* Current Step */}
                       {task.current_step && (
                         <div className="mt-2.5 rounded bg-zinc-950/70 p-1.5 text-[0.65rem] text-emerald-400 pixel-font flex items-center gap-1.5">
-                          <span>▸</span>
+                          <span className="font-mono text-emerald-500 font-bold">&gt;</span>
                           <span className="truncate">{task.current_step}</span>
                         </div>
                       )}
@@ -333,9 +334,9 @@ export default function TasksPage() {
               </div>
               <button
                 onClick={() => setSelectedTask(null)}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 font-mono text-xs"
               >
-                ✕
+                Close
               </button>
             </div>
 
@@ -378,7 +379,7 @@ export default function TasksPage() {
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                   {taskEvents.map((evt) => (
                     <div key={evt.id} className="rounded bg-zinc-900/90 p-2 text-xs border border-zinc-800 flex items-start gap-2">
-                      <span className="text-emerald-400 pixel-font">✓</span>
+                      <span className="text-emerald-400 font-mono text-[0.65rem] font-bold">OK</span>
                       <div className="flex-1">
                         <p className="text-zinc-200 leading-snug">{evt.message}</p>
                         <span className="text-[0.6rem] text-zinc-500 pixel-font">
@@ -398,7 +399,7 @@ export default function TasksPage() {
                   onClick={() => handleTakeover(selectedTask.id)}
                   className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-500 pixel-font"
                 >
-                  ⚡ TAKE OVER TASK
+                  TAKE OVER TASK
                 </button>
               )}
 
@@ -407,7 +408,7 @@ export default function TasksPage() {
                   onClick={() => handleRetry(selectedTask.id)}
                   className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500 pixel-font"
                 >
-                  ↺ SAFE RETRY ({selectedTask.retry_count}/{selectedTask.max_retries})
+                  SAFE RETRY ({selectedTask.retry_count}/{selectedTask.max_retries})
                 </button>
               )}
 

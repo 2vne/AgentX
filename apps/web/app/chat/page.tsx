@@ -25,7 +25,7 @@ export default function NegotiationCopilotPage() {
   const [messages, setMessages] = useState<Array<{ sender: "user" | "copilot"; text: string }>>([
     {
       sender: "copilot",
-      text: "Hello, I am the NegotiAgent Commercial Copilot. Ask me about our deterministic price floors, inventory rules, category policies, or how the seller agent defends against adversarial buyer agents.",
+      text: "Hello, I am the PixelCrew Commercial Copilot. Ask me about our deterministic price floors, inventory rules, category policies, or how the seller agent defends against adversarial buyer agents.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -39,7 +39,7 @@ export default function NegotiationCopilotPage() {
     setTimeout(() => {
       const match =
         ANSWERS[userMsg] ||
-        "All pricing decisions in NegotiAgent are deterministic and verified against live SQLite database records. The LLM only formats natural language responses, while Python code guarantees zero policy violations.";
+        "All pricing decisions in PixelCrew are deterministic and verified against production SQLite database records. The LLM only formats natural language responses, while Python code guarantees zero policy violations.";
       setMessages((prev) => [...prev, { sender: "copilot", text: match }]);
     }, 300);
   };
@@ -87,7 +87,7 @@ export default function NegotiationCopilotPage() {
                   m.sender === "user" ? "text-cyan-400" : "text-emerald-400"
                 }`}
               >
-                {m.sender === "user" ? "Operator:" : "NegotiAgent Copilot:"}
+                {m.sender === "user" ? "Operator:" : "PixelCrew Copilot:"}
               </div>
               <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
             </div>

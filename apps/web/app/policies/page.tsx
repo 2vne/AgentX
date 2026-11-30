@@ -5,6 +5,7 @@ import { GlassPanel, SectionHeading } from "@/components/ui/Glass";
 import { Pill } from "@/components/ui/Badge";
 import { LoadingPanel, ErrorPanel } from "@/components/ui/States";
 import { useApi } from "@/lib/useApi";
+import { getApiBase } from "@/lib/api";
 import type { PoliciesData, CategoryPolicy } from "@/lib/types";
 
 export default function PricingPoliciesPage() {
@@ -16,10 +17,10 @@ export default function PricingPoliciesPage() {
   const [calcList, setCalcList] = useState("1800000"); // ₹18,000
   const [calcMaxDisc, setCalcMaxDisc] = useState("0.25"); // 25%
 
-  const costInt = parseInt(calcCost) || 0;
-  const marginFloat = parseFloat(calcMargin) || 0.20;
-  const listInt = parseInt(calcList) || 0;
-  const discFloat = parseFloat(calcMaxDisc) || 0.25;
+  const costInt = parseInt(String(calcCost).replace(/,/g, "")) || 0;
+  const marginFloat = parseFloat(String(calcMargin).replace(/,/g, "")) || 0.20;
+  const listInt = parseInt(String(calcList).replace(/,/g, "")) || 0;
+  const discFloat = parseFloat(String(calcMaxDisc).replace(/,/g, "")) || 0.25;
 
   // Selling Price = Cost / (1 - Margin)
   const divisor = 1 - marginFloat;
@@ -32,7 +33,7 @@ export default function PricingPoliciesPage() {
   const handleUpdateCategory = async (cat: CategoryPolicy) => {
     setSavingCategory(cat.category);
     try {
-      await fetch("http://localhost:8001/api/policies/category", {
+      await fetch(`${getApiBase()}/api/policies/category`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(cat),

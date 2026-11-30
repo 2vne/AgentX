@@ -14,20 +14,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .deps import get_store
 from .routes import (
+    agent_card,
     analytics,
+    anticipatory,
     audit,
+    benchmarks,
+    fairness,
     negotiations,
     pixelcrew,
     policies,
     products,
+    reservations,
     simulations,
 )
 from .store import negotiagent_seed
 
 app = FastAPI(
-    title="NEGOTIAGENT API",
+    title="PIXELCREW API",
     description=(
-        "Autonomous AI Seller-Agent Platform for AgentX: Selling to Machines | Techfest 2026–27. "
+        "Autonomous AI Seller-Agent Platform | PixelCrew (AgentX: Selling to Machines). "
         "Deterministic pricing and business policy engine first, LLM negotiation second."
     ),
     version="1.0.0",
@@ -36,6 +41,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins_list,
+    allow_origin_regex=r"https?://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -46,8 +52,15 @@ app.include_router(products.router)
 app.include_router(policies.router)
 app.include_router(negotiations.router)
 app.include_router(simulations.router)
+app.include_router(fairness.router)
+app.include_router(agent_card.router)
+app.include_router(reservations.router)
+app.include_router(benchmarks.router)
 app.include_router(analytics.router)
 app.include_router(audit.router)
+
+# Anticipatory Commerce Engine
+app.include_router(anticipatory.router)
 
 # Preserved PixelCrew Visual Multi-Agent Floor
 app.include_router(pixelcrew.router)
@@ -66,8 +79,8 @@ def seed_demo_if_empty() -> None:
 async def root() -> dict[str, object]:
     """Service card."""
     return {
-        "service": "NegotiAgent API",
-        "challenge": "AgentX - Selling to Machines | Techfest 2026–27",
+        "service": "PixelCrew API",
+        "system": "Autonomous Machine Commerce Platform",
         "status": "ok",
         "docs": "/docs",
         "health": "/health",

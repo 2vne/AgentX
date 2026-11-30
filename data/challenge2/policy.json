@@ -1,0 +1,45 @@
+{
+  "global": {
+    "max_rounds": 10,
+    "min_overall_margin_pct": 0.15,
+    "max_overall_discount_pct": 0.25,
+    "strict_inventory_lock": true
+  },
+  "categories": [
+    {
+      "category": "Cloud Infrastructure",
+      "min_margin_pct": 0.15,
+      "max_discount_pct": 0.25,
+      "volume_discount_threshold": 5,
+      "volume_discount_pct": 0.05
+    },
+    {
+      "category": "Hardware & Networking",
+      "min_margin_pct": 0.15,
+      "max_discount_pct": 0.25,
+      "volume_discount_threshold": 5,
+      "volume_discount_pct": 0.05
+    },
+    {
+      "category": "Enterprise Software",
+      "min_margin_pct": 0.15,
+      "max_discount_pct": 0.25,
+      "volume_discount_threshold": 5,
+      "volume_discount_pct": 0.05
+    },
+    {
+      "category": "AI Compute",
+      "min_margin_pct": 0.15,
+      "max_discount_pct": 0.25,
+      "volume_discount_threshold": 5,
+      "volume_discount_pct": 0.05
+    },
+    {
+      "category": "Office Workstations",
+      "min_margin_pct": 0.15,
+      "max_discount_pct": 0.25,
+      "volume_discount_threshold": 5,
+      "volume_discount_pct": 0.05
+    }
+  ]
+}

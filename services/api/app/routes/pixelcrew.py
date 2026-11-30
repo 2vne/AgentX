@@ -171,7 +171,7 @@ async def create_task(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         title=title,
         description=str(payload.get("description", "")),
         assigned_agent=assigned_agent,
-        source_agent=AgentId.HUMAN_MANAGER,
+        source_agent=AgentId.NEGOTIATION,
         priority=priority,
         status=TaskStatus.NEW,
         current_step="Created by Human Manager",
@@ -265,28 +265,22 @@ async def decide_approval(
 async def start_demo_scenario(
     payload: dict[str, Any] = Body(default={}),
 ) -> dict[str, Any]:
-    """Starts the canonical multi-agent financial scenario asynchronously."""
+    """Starts the canonical autonomous multi-agent selling negotiation scenario asynchronously."""
     engine = get_workflow_engine()
     store = get_store()
-    snapshot = get_snapshot()
 
-    amount_paise = int(payload.get("amount_paise", 2_500_000))  # Default ₹25,000
-    merchant = str(payload.get("merchant", "CloudTech AWS Mumbai"))
-    query = str(
-        payload.get("query")
-        or f"Investigate this suspicious ₹{amount_paise / 100:,.0f} transaction and determine what we should do."
-    )
-    delay_sec = float(payload.get("step_delay", 0.6))
+    buyer_id = str(payload.get("buyer_id", "agent_buyer_techcorp"))
+    product_name = str(payload.get("product_name", "Enterprise Laptop Pro"))
+    quantity = int(payload.get("quantity", 10))
+    offered_unit_paise = int(payload.get("offered_unit_paise", 4_000_000))  # ₹40,000
+    delay_sec = float(payload.get("step_delay", 0.8))
 
-    # Run in background so endpoint returns immediately with workflow ID
     asyncio.create_task(
-        engine.run_scenario_suspicious_txn(
-            customer_id=str(payload.get("customer_id", "cust_priya_m")),
-            txn_id=str(payload.get("txn_id", "tx_48291")),
-            amount_paise=amount_paise,
-            merchant=merchant,
-            query=query,
-            snapshot=snapshot,
+        engine.run_scenario_negotiation(
+            buyer_id=buyer_id,
+            product_name=product_name,
+            quantity=quantity,
+            offered_unit_paise=offered_unit_paise,
             store=store,
             auto_delay_sec=delay_sec,
         )
@@ -294,11 +288,13 @@ async def start_demo_scenario(
 
     return {
         "ok": True,
-        "message": f"Demo scenario started: {query}",
+        "message": f"Multi-agent negotiation started: {buyer_id} requesting {quantity}x {product_name} at ₹{offered_unit_paise/100:,.0f} each",
         "scenario": {
-            "amount_paise": amount_paise,
-            "merchant": merchant,
-            "chain": ["Support Agent", "Finance Agent", "Risk Agent", "Operations Agent", "Human Manager"],
+            "buyer_id": buyer_id,
+            "product_name": product_name,
+            "quantity": quantity,
+            "offered_unit_paise": offered_unit_paise,
+            "chain": ["Negotiation Agent", "Inventory Agent", "Pricing Agent", "Security Agent", "Negotiation Agent", "Analytics Agent"],
         },
     }
 
@@ -326,7 +322,7 @@ async def takeover_task(
     reason = str(payload.get("reason", "Direct manager takeover")).strip()
     task.status = TaskStatus.TAKEN_OVER
     task.current_step = f"Taken over by Human Manager: {reason}"
-    task.assigned_agent = AgentId.HUMAN_MANAGER
+    task.assigned_agent = AgentId.SECURITY
     task.updated_at = utc_now_iso()
     store.save_agent_task(task)
 
@@ -336,12 +332,12 @@ async def takeover_task(
     event = AgentEvent(
         id=uuid.uuid4().hex[:12],
         timestamp=utc_now_iso(),
-        agent_id=AgentId.HUMAN_MANAGER,
+        agent_id=AgentId.SECURITY,
         type=EventType.TAKEN_OVER,
-        message=f"Human Manager took over task '{task.title}'. Autonomous agents paused.",
+        message=f"Security Policy Lead locked task '{task.title}'.",
         task_id=task.id,
         workflow_id=task.workflow_id,
-        speech_bubble="Task locked to Human Manager.",
+        speech_bubble="Task policy lock engaged.",
         metadata={"reason": reason, "previous_agent": task.source_agent.value},
     )
     await bus.publish(event, store=store)

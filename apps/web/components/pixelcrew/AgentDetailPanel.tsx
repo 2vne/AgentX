@@ -20,73 +20,73 @@ export function AgentDetailPanel({ agent, onClose }: AgentDetailPanelProps) {
   const getStatusBadge = () => {
     switch (agent.state.status) {
       case "working":
-        return { label: "WORKING", color: "border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66]" };
+        return { label: "ACTIVE", color: "border-blue-500/40 bg-blue-500/10 text-blue-400" };
       case "investigating":
-        return { label: "INVESTIGATING", color: "border-[#00f0ff] bg-[#00f0ff]/20 text-[#00f0ff]" };
+        return { label: "ANALYZING", color: "border-indigo-500/40 bg-indigo-500/10 text-indigo-400" };
       case "communicating":
-        return { label: "COMMUNICATING", color: "border-[#a855f7] bg-[#a855f7]/20 text-[#a855f7]" };
+        return { label: "OFFERING", color: "border-purple-500/40 bg-purple-500/10 text-purple-400" };
       case "waiting_approval":
-        return { label: "WAITING APPROVAL", color: "border-[#ffe600] bg-[#ffe600]/20 text-[#ffe600]" };
+        return { label: "WAITING APPROVAL", color: "border-amber-500/40 bg-amber-500/10 text-amber-400" };
       case "escalated":
-        return { label: "ESCALATED", color: "border-[#ff0055] bg-[#ff0055]/20 text-[#ff0055]" };
+        return { label: "ALERT", color: "border-rose-500/40 bg-rose-500/10 text-rose-400" };
       case "completed":
-        return { label: "COMPLETED", color: "border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66]" };
+        return { label: "COMPLETED", color: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" };
       case "error":
-        return { label: "ERROR", color: "border-[#ff0055] bg-[#ff0055]/20 text-[#ff0055]" };
+        return { label: "ERROR", color: "border-red-500/40 bg-red-500/10 text-red-400" };
       default:
-        return { label: "IDLE", color: "border-zinc-700 bg-zinc-900 text-zinc-400" };
+        return { label: "IDLE", color: "border-slate-700 bg-slate-800 text-slate-400" };
     }
   };
 
   const badge = getStatusBadge();
 
   return (
-    <div className="border-2 border-[#00f0ff] bg-[#070d14] p-5 shadow-[4px_4px_0px_#000000,0_0_15px_rgba(0,240,255,0.15)] select-none">
+    <div className="border border-slate-700/80 bg-slate-900 p-5 shadow-md rounded-lg select-none">
       {/* Header */}
-      <div className="flex items-start justify-between border-b-2 border-zinc-800 pb-3">
+      <div className="flex items-start justify-between border-b border-slate-800 pb-3">
         <div className="flex items-center gap-3">
           <div
-            className="h-12 w-12 border-2 p-1 bg-[#090f18] shadow-[2px_2px_0px_#000]"
+            className="h-12 w-12 border p-1 rounded bg-slate-950"
             style={{ borderColor: agent.color }}
           >
             <PixelAvatar agentId={agent.id} color={agent.color} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base text-[#e6f8f0] pixel-font">{agent.name}</h3>
+              <h3 className="font-semibold text-base text-slate-100">{agent.name}</h3>
               <span
                 className={cn(
-                  "border px-1.5 py-0.2 text-[0.55rem] font-bold uppercase tracking-wider pixel-font",
+                  "border px-1.5 py-0.2 text-[0.55rem] font-medium uppercase tracking-wider rounded",
                   badge.color
                 )}
               >
                 {badge.label}
               </span>
             </div>
-            <p className="text-[0.68rem] text-zinc-400 pixel-font mt-0.5">{agent.role_title} • {agent.department}</p>
+            <p className="text-[0.68rem] text-slate-400 mt-0.5">{agent.role_title} • {agent.department}</p>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-400 hover:border-[#ff0055] hover:text-[#ff0055] pixel-font font-bold"
+          className="border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-400 hover:border-slate-500 hover:text-slate-200 rounded font-mono font-medium"
           aria-label="Close details"
         >
-          ✕
+          [x]
         </button>
       </div>
 
       {/* Description & Speech */}
       <div className="mt-4 space-y-3">
-        <p className="text-xs leading-relaxed text-zinc-300 pixel-font">
+        <p className="text-xs leading-relaxed text-slate-300">
           {agent.description}
         </p>
 
         {agent.state.speech_bubble && (
-          <div className="border-2 border-[#00ff66] bg-[#06120e] p-2.5 shadow-[2px_2px_0px_#000]">
-            <span className="text-[0.6rem] font-bold uppercase text-[#00ff66] pixel-font block">
+          <div className="border border-slate-700 bg-slate-950/80 p-2.5 rounded">
+            <span className="text-[0.6rem] font-semibold uppercase text-blue-400 block">
               OBSERVATION / SPEECH:
             </span>
-            <p className="mt-1 text-xs text-[#00ff66] pixel-font font-bold">
+            <p className="mt-1 text-xs text-slate-100 font-medium">
               &ldquo;{agent.state.speech_bubble}&rdquo;
             </p>
           </div>
@@ -95,19 +95,19 @@ export function AgentDetailPanel({ agent, onClose }: AgentDetailPanelProps) {
 
       {/* Authority & Policy Limits */}
       <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-        <div className="border border-zinc-800 bg-[#090f18] p-2.5 shadow-[2px_2px_0px_#000]">
-          <span className="text-[0.6rem] text-zinc-500 uppercase pixel-font block">
+        <div className="border border-slate-800 bg-slate-950/60 p-2.5 rounded">
+          <span className="text-[0.6rem] text-slate-400 uppercase block font-medium">
             AUTONOMOUS LIMIT
           </span>
-          <span className="font-bold text-[#00ff66] pixel-font">
-            {isAutonomous ? `₹${limitRupees}` : "Zero (Requires Review)"}
+          <span className="font-semibold text-emerald-400">
+            {isAutonomous ? `₹${limitRupees}` : "Zero (Policy Guard)"}
           </span>
         </div>
-        <div className="border border-zinc-800 bg-[#090f18] p-2.5 shadow-[2px_2px_0px_#000]">
-          <span className="text-[0.6rem] text-zinc-500 uppercase pixel-font block">
+        <div className="border border-slate-800 bg-slate-950/60 p-2.5 rounded">
+          <span className="text-[0.6rem] text-slate-400 uppercase block font-medium">
             DESK LOCATION
           </span>
-          <span className="font-bold text-[#00f0ff] pixel-font">
+          <span className="font-semibold text-blue-400">
             X:{agent.desk_coordinates[0]}, Y:{agent.desk_coordinates[1]}
           </span>
         </div>
@@ -115,14 +115,14 @@ export function AgentDetailPanel({ agent, onClose }: AgentDetailPanelProps) {
 
       {/* Capabilities */}
       <div className="mt-4">
-        <span className="text-[0.6rem] font-bold uppercase text-zinc-500 pixel-font block mb-1.5">
+        <span className="text-[0.6rem] font-semibold uppercase text-slate-400 block mb-1.5">
           SPECIALIZED CAPABILITIES:
         </span>
         <div className="flex flex-wrap gap-1.5">
           {agent.capabilities.map((cap) => (
             <span
               key={cap}
-              className="border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[0.62rem] text-zinc-300 pixel-font"
+              className="border border-slate-800 bg-slate-800/80 px-2 py-0.5 text-[0.62rem] text-slate-300 rounded"
             >
               {cap.replace(/_/g, " ")}
             </span>
@@ -131,18 +131,18 @@ export function AgentDetailPanel({ agent, onClose }: AgentDetailPanelProps) {
       </div>
 
       {/* Action Buttons */}
-      <div className="mt-5 flex flex-wrap gap-2 pt-3 border-t-2 border-zinc-800">
+      <div className="mt-5 flex flex-wrap gap-2 pt-3 border-t border-slate-800">
         <Link
           href={`/chat?agent=${agent.id}`}
-          className="flex-1 border-2 border-[#00ff66] bg-[#00ff66] px-3 py-1.5 text-center text-xs font-bold text-black shadow-[2px_2px_0px_#000] hover:bg-[#33ff88] pixel-font transition-all"
+          className="flex-1 border border-blue-600 bg-blue-600 px-3 py-1.5 text-center text-xs font-semibold text-white rounded hover:bg-blue-500 transition-colors"
         >
           Chat with {agent.name.split(" ")[0]}
         </Link>
         <Link
-          href={`/tasks?agent=${agent.id}`}
-          className="border-2 border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-[#00f0ff] hover:text-[#00f0ff] shadow-[2px_2px_0px_#000] pixel-font transition-all"
+          href={`/playground?agent=${agent.id}`}
+          className="border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600 rounded transition-colors"
         >
-          View Tasks
+          Open Playground
         </Link>
       </div>
     </div>

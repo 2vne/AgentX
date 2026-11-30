@@ -129,7 +129,6 @@ export function TransactionDrawer({
           </div>
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
-            <span aria-hidden="true">✕</span>
           </Button>
         </header>
 

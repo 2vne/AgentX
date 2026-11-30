@@ -20,12 +20,12 @@ export function ErrorPanel({ message }: { message: string }) {
     <GlassPanel className="border-[var(--critical)] p-6">
       <p role="alert" className="text-sm text-[var(--fg)]">
         <span className="font-medium text-[var(--critical)]">
-          <span aria-hidden="true">▲ </span>Could not load this.
+          <span aria-hidden="true">[!] </span>Could not load this.
         </span>{" "}
         {message}
       </p>
       <p className="mt-2 text-sm text-[var(--fg-muted)]">
-        If you are running FinPilot locally, start the API with{" "}
+        If you are running PixelCrew locally, start the API with{" "}
         <code className="rounded bg-[var(--primary-soft)] px-1.5 py-0.5">
           uvicorn app.main:app --reload
         </code>{" "}

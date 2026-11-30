@@ -153,7 +153,7 @@ export function AgentPanel({ onApplied }: { onApplied?: () => void }) {
 
   return (
     <GlassPanel strong className="p-6">
-      <SectionHeading hint="Staged for your approval">Tell FinPilot what to do</SectionHeading>
+      <SectionHeading hint="Staged for your approval">Tell PixelCrew what to do</SectionHeading>
       <p className="max-w-2xl text-sm text-[var(--fg-muted)]">
         Describe what you want in a sentence — set up a goal, clear out a
         duplicate. Nothing changes until you approve it.
@@ -167,7 +167,7 @@ export function AgentPanel({ onApplied }: { onApplied?: () => void }) {
         }}
       >
         <label htmlFor="agent-input" className="sr-only">
-          What would you like FinPilot to do?
+          What would you like PixelCrew to do?
         </label>
         <textarea
           id="agent-input"
@@ -221,7 +221,7 @@ export function AgentPanel({ onApplied }: { onApplied?: () => void }) {
 
               {turn.tool ? (
                 <p className="text-sm text-[var(--fg-muted)]">
-                  <span aria-hidden="true">◍ </span>
+                  <span aria-hidden="true" className="font-mono text-xs">[*] </span>
                   {turn.tool}…
                 </p>
               ) : null}

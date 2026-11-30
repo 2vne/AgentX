@@ -50,7 +50,6 @@ export function ActivityHeatmap({ data, className }: ActivityHeatmapProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3 mb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm">▦</span>
             <h3 className="font-bold text-sm text-zinc-100 uppercase tracking-wider pixel-font">
               AGENT WORKLOAD HEATMAP (LAST 12 WEEKS)
             </h3>

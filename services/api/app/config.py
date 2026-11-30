@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     database_url: str = ""
 
     # --- Web ---
-    allowed_origins: str = "http://localhost:3000"
+    allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:8001,http://127.0.0.1:8001"
 
     # --- Integrations ---
     telegram_bot_token: str = ""

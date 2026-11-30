@@ -1,7 +1,16 @@
-/** Thin client over the NegotiAgent FastAPI service. */
+/** Thin client over the PixelCrew FastAPI service. */
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:8001";
+export function getApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  }
+  if (typeof window !== "undefined" && window.location?.hostname) {
+    return `http://${window.location.hostname}:8001`;
+  }
+  return "http://localhost:8001";
+}
+
+export const API_BASE = "http://localhost:8001";
 
 export class ApiError extends Error {
   constructor(
@@ -16,8 +25,9 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const base = getApiBase();
   try {
-    response = await fetch(API_BASE + path, {
+    response = await fetch(base + path, {
       ...init,
       headers: {
         ...(init?.body && !(init.body instanceof FormData)
@@ -29,7 +39,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch {
     throw new ApiError(
-      "Could not reach the NegotiAgent service. Is the API running on " + API_BASE + "?",
+      "Could not reach the PixelCrew service. Is the API running on " + base + "?",
       0,
     );
   }

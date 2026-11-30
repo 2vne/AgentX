@@ -79,6 +79,33 @@ class EventBus:
             for dead in dead_queues:
                 self._subscribers.discard(dead)
 
+    def publish_sync(self, event: AgentEvent, store: Any = None) -> None:
+        """Synchronously dispatch event into history, state machine, and queues."""
+        self._history.append(event)
+        self._update_agent_state_from_event(event)
+
+        if store is not None:
+            try:
+                store.record_agent_event(event)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Failed to persist agent event to store: %s", exc)
+
+        dead_queues = []
+        for queue in list(self._subscribers):
+            try:
+                queue.put_nowait(event)
+            except asyncio.QueueFull:
+                try:
+                    queue.get_nowait()
+                    queue.put_nowait(event)
+                except Exception:
+                    dead_queues.append(queue)
+            except Exception:
+                dead_queues.append(queue)
+
+        for dead in dead_queues:
+            self._subscribers.discard(dead)
+
     def _update_agent_state_from_event(self, event: AgentEvent) -> None:
         """Synchronize agent visual state from event stream."""
         from .models import AGENTS_REGISTRY
@@ -108,7 +135,9 @@ class EventBus:
                     pass
         elif event.type == EventType.APPROVAL_REQUIRED:
             state.status = AgentStatus.WAITING_APPROVAL
-            state.target_position = AGENTS_REGISTRY[AgentId.HUMAN_MANAGER].desk_coordinates
+            security_defn = AGENTS_REGISTRY.get(AgentId.SECURITY)
+            if security_defn:
+                state.target_position = security_defn.desk_coordinates
         elif event.type == EventType.ESCALATED:
             state.status = AgentStatus.ESCALATED
         elif event.type == EventType.TASK_FAILED:

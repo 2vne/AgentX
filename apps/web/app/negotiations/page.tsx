@@ -30,7 +30,7 @@ export default function LiveNegotiationsPage() {
       <div className="flex flex-col justify-between gap-4 border-b border-zinc-800 pb-5 sm:flex-row sm:items-center">
         <div>
           <SectionHeading hint="Real-time multi-round machine commerce ledger">
-            Live Negotiations
+            Negotiations Ledger
           </SectionHeading>
           <p className="text-xs text-zinc-400">
             Inspect active and historical autonomous deals, counteroffers, round progressions, and policy checks.
@@ -186,7 +186,7 @@ export default function LiveNegotiationsPage() {
                       {/* Manipulation Tag */}
                       {round.manipulation_flags && round.manipulation_flags.length > 0 ? (
                         <div className="rounded border border-amber-500/40 bg-amber-950/20 p-2 text-amber-300 text-[0.65rem]">
-                          <span className="font-bold">⚠️ Adversarial Flags: </span>
+                          <span className="font-bold">Adversarial Flags: </span>
                           {round.manipulation_flags.join(", ")}
                         </div>
                       ) : null}
@@ -206,9 +206,9 @@ export default function LiveNegotiationsPage() {
 
                       {/* Policy Check Stamp */}
                       <div className="flex items-center justify-between text-[0.65rem] text-zinc-500 pt-1">
-                        <span>Margin: {round.policy_validation?.minimum_margin_respected ? "✓ OK" : "✗ VIOLATION"}</span>
-                        <span>Stock: {round.policy_validation?.inventory_available ? "✓ OK" : "✗ EXHAUSTED"}</span>
-                        <span>Policy: {round.policy_validation?.valid ? "✓ VERIFIED" : "✗ INVALID"}</span>
+                        <span>Margin: {round.policy_validation?.minimum_margin_respected ? "PASS" : "VIOLATION"}</span>
+                        <span>Stock: {round.policy_validation?.inventory_available ? "AVAILABLE" : "EXHAUSTED"}</span>
+                        <span>Policy: {round.policy_validation?.valid ? "VERIFIED" : "INVALID"}</span>
                       </div>
                     </div>
                   ))

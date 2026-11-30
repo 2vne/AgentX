@@ -124,7 +124,7 @@ export default function AuditCompliancePage() {
                       </td>
                       <td className="py-3 text-right">
                         <button className="text-[0.7rem] text-cyan-400 hover:underline">
-                          {isExpanded ? "Hide Details ▲" : "View JSON ▼"}
+                          {isExpanded ? "Hide Details [-]" : "View JSON [+]"}
                         </button>
                       </td>
                     </tr>
