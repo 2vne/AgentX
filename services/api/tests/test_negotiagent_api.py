@@ -13,12 +13,15 @@ def client(tmp_path, monkeypatch):
     from app.store.negotiagent_seed import seed_negotiagent_data
     seed_negotiagent_data(store, force=True)
 
-    # Override get_store dependency
+    # Override get_store dependency in FastAPI app
     from app import deps
+    app.dependency_overrides[deps.get_store] = lambda: store
     monkeypatch.setattr(deps, "get_store", lambda: store)
 
     with TestClient(app) as tc:
         yield tc, store
+
+    app.dependency_overrides.clear()
 
 
 def test_products_crud_api(client):
